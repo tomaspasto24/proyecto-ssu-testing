@@ -1,7 +1,4 @@
 #!/usr/bin/env python3
-"""
-Script principal para ejecutar los tests de la API SSU.
-"""
 
 import os
 import sys
@@ -11,7 +8,6 @@ from pathlib import Path
 
 
 def run_command(command, description):
-    """Ejecuta un comando y maneja errores."""
     print(f"\n{'='*50}")
     print(f"Ejecutando: {description}")
     print(f"Comando: {' '.join(command)}")
@@ -43,17 +39,14 @@ def main():
     
     args = parser.parse_args()
     
-    # Cambiar al directorio del proyecto
     test_dir = Path(__file__).parent
     os.chdir(test_dir)
     
-    # Establecer variable de entorno para la URL de la API
     os.environ["API_BASE_URL"] = args.api_url
     
     print(f"Ejecutando tests desde: {test_dir}")
     print(f"API URL: {args.api_url}")
     
-    # Verificar si existe un entorno virtual
     venv_python = test_dir / "venv" / "bin" / "python"
     if venv_python.exists():
         python_executable = str(venv_python)
@@ -62,13 +55,11 @@ def main():
         python_executable = sys.executable
         print(f"Usando Python del sistema: {python_executable}")
     
-    # Instalar dependencias si se solicita
     if args.install:
         if not run_command([python_executable, "-m", "pip", "install", "-r", "requirements.txt"], 
                           "Instalando dependencias"):
             sys.exit(1)
     
-    # Construir comando pytest
     cmd = [python_executable, "-m", "pytest"]
     
     if args.verbose:
@@ -86,17 +77,14 @@ def main():
     if args.html:
         cmd.extend(["--html=reports/report.html", "--self-contained-html"])
     
-    # Agregar directorio de tests
     cmd.append("tests/")
     
-    # Ejecutar tests
     if not run_command(cmd, "Ejecutando tests de la API"):
         print("\n❌ Los tests fallaron")
         sys.exit(1)
     
     print("\n✅ Tests completados exitosamente")
     
-    # Mostrar reportes generados
     reports_dir = test_dir / "reports"
     if reports_dir.exists():
         print(f"\n📊 Reportes generados en: {reports_dir}")
