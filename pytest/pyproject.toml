@@ -1,0 +1,63 @@
+[tool.pytest.ini_options]
+# Configuración de pytest para tests de caja negra de la API SSU
+
+# Directorios donde buscar tests
+testpaths = ["tests"]
+
+# Patrones de archivos de test
+python_files = ["test_*.py", "*_test.py"]
+
+# Patrones de clases de test
+python_classes = ["Test*"]
+
+# Patrones de funciones de test
+python_functions = ["test_*"]
+
+# Marcadores personalizados
+markers = [
+    "smoke: Tests críticos que deben pasar siempre",
+    "integration: Tests de integración con la API",
+    "slow: Tests que tardan más de 5 segundos",
+    "segments: Tests relacionados con el módulo de segmentos",
+    "game_groups: Tests relacionados con grupos de juego",
+    "notifications: Tests relacionados con notificaciones",
+    "crud: Tests de operaciones CRUD",
+    "validation: Tests de validación de datos",
+    "error_handling: Tests de manejo de errores",
+    "performance: Tests de rendimiento"
+]
+
+# Opciones por defecto
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "--verbose",
+    "--tb=short",
+    "--html=reports/report.html",
+    "--self-contained-html",
+    "--cov=.",
+    "--cov-report=html:reports/coverage",
+    "--cov-report=term-missing",
+    "--junitxml=reports/junit.xml"
+]
+
+# Filtros de warnings
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::PendingDeprecationWarning"
+]
+
+# Timeout para tests (en segundos)
+timeout = 300
+
+# Configuración de logs
+log_cli = true
+log_cli_level = "INFO"
+log_cli_format = "%(asctime)s [%(levelname)8s] %(name)s: %(message)s"
+log_cli_date_format = "%Y-%m-%d %H:%M:%S"
+
+# Archivos a ignorar
+norecursedirs = [".git", ".tox", "build", "dist", "*.egg", "venv", "env"]
+
+# Configuración de test discovery
+collect_ignore = ["setup.py", "conftest.py"]
