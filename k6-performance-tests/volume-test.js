@@ -2,29 +2,27 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Rate, Trend, Counter, Gauge } from 'k6/metrics';
 
-// Custom metrics
 const errorRate = new Rate('error_rate');
 const responseTime = new Trend('response_time');
 const requestCount = new Counter('request_count');
 const dataVolume = new Gauge('data_volume');
 const throughput = new Counter('throughput');
 
-// Configuration
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 const VOLUME_DURATION = __ENV.VOLUME_DURATION || '10m';
 
 export const options = {
     stages: [
-        { duration: '1m', target: 50 },   // Ramp up to 50 users
-        { duration: VOLUME_DURATION, target: 50 }, // Maintain 50 users for volume testing
-        { duration: '1m', target: 0 },    // Ramp down
+        { duration: '1m', target: 50 },
+        { duration: VOLUME_DURATION, target: 50 },
+        { duration: '1m', target: 0 },
     ],
     thresholds: {
-        http_req_duration: ['p(95)<800'], // 95% of requests must complete below 800ms
-        http_req_failed: ['rate<0.1'],    // Error rate must be below 10%
-        error_rate: ['rate<0.1'],         // Custom error rate below 10%
-        response_time: ['p(95)<800'],     // Custom response time metric
-        throughput: ['count>10000'],      // Minimum 10k requests during test
+        http_req_duration: ['p(95)<800'],
+        http_req_failed: ['rate<0.1'],
+        error_rate: ['rate<0.1'],
+        response_time: ['p(95)<800'],
+        throughput: ['count>10000'],
     },
 };
 
@@ -38,7 +36,6 @@ export function setup() {
 export default function(data) {
     const baseUrl = data.baseUrl;
     
-    // Volume test scenarios with different data sizes
     const volumeTests = [
         { weight: 35, func: () => volumeTestSmallData(baseUrl) },
         { weight: 30, func: () => volumeTestMediumData(baseUrl) },
@@ -57,10 +54,9 @@ export default function(data) {
         }
     }
     
-    sleep(0.5); // Short sleep for continuous load
+    sleep(0.5);
 }
 
-// Volume test with small data payloads
 function volumeTestSmallData(baseUrl) {
     const endpoints = [
         '/tags',
@@ -75,7 +71,6 @@ function volumeTestSmallData(baseUrl) {
         responseTime.add(response.timings.duration);
         throughput.add(1);
         
-        // Track data volume
         const responseSize = response.body ? response.body.length : 0;
         dataVolume.add(responseSize);
         
@@ -93,9 +88,7 @@ function volumeTestSmallData(baseUrl) {
     });
 }
 
-// Volume test with medium data payloads
 function volumeTestMediumData(baseUrl) {
-    // Test templates endpoint (medium data)
     const response = http.get(`${baseUrl}/templates`);
     requestCount.add(1);
     responseTime.add(response.timings.duration);
@@ -116,7 +109,6 @@ function volumeTestMediumData(baseUrl) {
         errorRate.add(0);
     }
     
-    // Test notifications endpoint (medium data)
     const notificationResponse = http.get(`${baseUrl}/notifications`);
     requestCount.add(1);
     responseTime.add(notificationResponse.timings.duration);
@@ -138,23 +130,20 @@ function volumeTestMediumData(baseUrl) {
     }
 }
 
-// Volume test with large data payloads
 function volumeTestLargeData(baseUrl) {
-    // Create large data payloads for testing
     const largeTemplate = {
         name: 'Volume Test Template',
         description: 'This is a large template for volume testing with extensive content',
-        content: generateLargeContent(1000) // 1000 characters
+        content: generateLargeContent(1000)
     };
     
     const largeNotification = {
         title: 'Volume Test Notification',
-        message: generateLargeContent(500), // 500 characters
+        message: generateLargeContent(500),
         type: 'INFO',
-        metadata: generateLargeMetadata(2000) // 2000 characters
+        metadata: generateLargeMetadata(2000)
     };
     
-    // Test large template creation
     const templatePayload = JSON.stringify(largeTemplate);
     const templateParams = {
         headers: {
@@ -181,7 +170,6 @@ function volumeTestLargeData(baseUrl) {
         errorRate.add(0);
     }
     
-    // Test large notification creation
     const notificationPayload = JSON.stringify(largeNotification);
     const notificationParams = {
         headers: {
@@ -209,11 +197,10 @@ function volumeTestLargeData(baseUrl) {
     }
 }
 
-// Volume test with mixed data sizes
 function volumeTestMixedData(baseUrl) {
     const mixedOperations = [
-        () => http.get(`${baseUrl}/tags`), // Small data
-        () => http.get(`${baseUrl}/templates`), // Medium data
+        () => http.get(`${baseUrl}/tags`),
+        () => http.get(`${baseUrl}/templates`),
         () => {
             const largePayload = JSON.stringify({
                 name: 'Mixed Volume Test',
@@ -223,8 +210,8 @@ function volumeTestMixedData(baseUrl) {
             return http.post(`${baseUrl}/templates`, largePayload, {
                 headers: { 'Content-Type': 'application/json' }
             });
-        }, // Large data
-        () => http.get(`${baseUrl}/notifications/latest`) // Small data
+        },
+        () => http.get(`${baseUrl}/notifications/latest`)
     ];
     
     mixedOperations.forEach(operation => {
@@ -249,14 +236,12 @@ function volumeTestMixedData(baseUrl) {
     });
 }
 
-// Helper function to generate large content
 function generateLargeContent(size) {
     const baseText = 'This is volume test content. ';
     const repetitions = Math.ceil(size / baseText.length);
     return baseText.repeat(repetitions).substring(0, size);
 }
 
-// Helper function to generate large metadata
 function generateLargeMetadata(size) {
     const metadata = {
         timestamp: Date.now(),

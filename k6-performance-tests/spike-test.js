@@ -2,31 +2,29 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Rate, Trend, Counter } from 'k6/metrics';
 
-// Custom metrics
 const errorRate = new Rate('error_rate');
 const responseTime = new Trend('response_time');
 const requestCount = new Counter('request_count');
 const spikeRecoveryTime = new Trend('spike_recovery_time');
 
-// Configuration
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 
 export const options = {
     stages: [
-        { duration: '2m', target: 10 },   // Normal load
-        { duration: '30s', target: 200 }, // Spike to 200 users
-        { duration: '2m', target: 10 },   // Back to normal
-        { duration: '30s', target: 300 }, // Another spike to 300 users
-        { duration: '2m', target: 10 },   // Back to normal
-        { duration: '30s', target: 400 }, // Final spike to 400 users
-        { duration: '2m', target: 0 },    // Ramp down
+        { duration: '2m', target: 10 },
+        { duration: '30s', target: 200 },
+        { duration: '2m', target: 10 },
+        { duration: '30s', target: 300 },
+        { duration: '2m', target: 10 },
+        { duration: '30s', target: 400 },
+        { duration: '2m', target: 0 },
     ],
     thresholds: {
-        http_req_duration: ['p(95)<2000'], // 95% of requests must complete below 2s
-        http_req_failed: ['rate<0.25'],    // Error rate must be below 25%
-        error_rate: ['rate<0.25'],         // Custom error rate below 25%
-        response_time: ['p(95)<2000'],     // Custom response time metric
-        spike_recovery_time: ['p(95)<5000'], // Recovery time after spike
+        http_req_duration: ['p(95)<2000'],
+        http_req_failed: ['rate<0.25'],
+        error_rate: ['rate<0.25'],
+        response_time: ['p(95)<2000'],
+        spike_recovery_time: ['p(95)<5000'],
     },
 };
 
@@ -40,31 +38,25 @@ export default function(data) {
     const baseUrl = data.baseUrl;
     const startTime = Date.now();
     
-    // Determine test type based on current VU count
     const vuCount = __VU;
     const currentTarget = getCurrentTarget();
     
     if (currentTarget > 100) {
-        // High load spike scenario
         spikeTestScenario(baseUrl);
     } else {
-        // Normal load scenario
         normalLoadScenario(baseUrl);
     }
     
     const endTime = Date.now();
     spikeRecoveryTime.add(endTime - startTime);
     
-    sleep(0.1); // Very short sleep during spikes
+    sleep(0.1);
 }
 
 function getCurrentTarget() {
-    // This is a simplified way to determine current target
-    // In a real scenario, you might want to use more sophisticated logic
     return __ENV.TARGET || 10;
 }
 
-// Normal load scenario
 function normalLoadScenario(baseUrl) {
     const endpoints = [
         '/templates',
@@ -91,7 +83,6 @@ function normalLoadScenario(baseUrl) {
     }
 }
 
-// Spike test scenario with high concurrent requests
 function spikeTestScenario(baseUrl) {
     const spikeOperations = [
         { weight: 40, func: () => spikeTestTemplates(baseUrl) },
@@ -112,9 +103,7 @@ function spikeTestScenario(baseUrl) {
     }
 }
 
-// Spike test templates with burst requests
 function spikeTestTemplates(baseUrl) {
-    // Burst of template requests
     for (let i = 0; i < 5; i++) {
         const response = http.get(`${baseUrl}/templates`);
         requestCount.add(1);
@@ -132,7 +121,6 @@ function spikeTestTemplates(baseUrl) {
         }
     }
     
-    // Burst of template creation requests
     for (let i = 0; i < 3; i++) {
         const payload = JSON.stringify({
             name: `Spike Test Template ${Date.now()}-${i}`,
@@ -163,7 +151,6 @@ function spikeTestTemplates(baseUrl) {
     }
 }
 
-// Spike test notifications with rapid requests
 function spikeTestNotifications(baseUrl) {
     const notificationEndpoints = [
         '/notifications',
@@ -171,7 +158,6 @@ function spikeTestNotifications(baseUrl) {
         '/notifications/search?keyword=spike'
     ];
     
-    // Rapid fire requests to all notification endpoints
     notificationEndpoints.forEach(endpoint => {
         for (let i = 0; i < 3; i++) {
             const response = http.get(`${baseUrl}${endpoint}`);
@@ -192,7 +178,6 @@ function spikeTestNotifications(baseUrl) {
     });
 }
 
-// Spike test mixed endpoints
 function spikeTestMixedEndpoints(baseUrl) {
     const endpoints = [
         '/templates',
@@ -202,7 +187,6 @@ function spikeTestMixedEndpoints(baseUrl) {
         '/user-locations'
     ];
     
-    // Hit all endpoints rapidly
     endpoints.forEach(endpoint => {
         const response = http.get(`${baseUrl}${endpoint}`);
         requestCount.add(1);
@@ -221,16 +205,13 @@ function spikeTestMixedEndpoints(baseUrl) {
     });
 }
 
-// Spike test with concurrent requests
 function spikeTestConcurrentRequests(baseUrl) {
     const concurrentRequests = [];
     
-    // Create multiple concurrent requests
     for (let i = 0; i < 10; i++) {
         concurrentRequests.push(http.get(`${baseUrl}/templates`));
     }
     
-    // Process all responses
     concurrentRequests.forEach(response => {
         requestCount.add(1);
         responseTime.add(response.timings.duration);

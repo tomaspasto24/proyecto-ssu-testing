@@ -1,24 +1,19 @@
 #!/bin/bash
 
-# SSU Backend Performance Testing Script
-# This script provides easy commands to run different types of performance tests
 
 set -e
 
-# Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Default values
 BASE_URL="http://localhost:8080"
 VUS="10"
 DURATION="30s"
 VOLUME_DURATION="10m"
 
-# Function to print colored output
 print_status() {
     echo -e "${BLUE}[INFO]${NC} $1"
 }
@@ -35,7 +30,7 @@ print_error() {
     echo -e "${RED}[ERROR]${NC} $1"
 }
 
-# Function to check if k6 is installed
+
 check_k6() {
     if ! command -v k6 &> /dev/null; then
         print_error "k6 is not installed. Please install k6 first."
@@ -47,7 +42,7 @@ check_k6() {
     fi
 }
 
-# Function to check if backend is running
+
 check_backend() {
     print_status "Checking if backend is running at $BASE_URL..."
     if curl -s --connect-timeout 5 "$BASE_URL/q/health" > /dev/null; then
@@ -62,7 +57,7 @@ check_backend() {
     fi
 }
 
-# Function to run load test
+
 run_load_test() {
     print_status "Running load test with $VUS virtual users for $DURATION..."
     k6 run \
@@ -72,7 +67,7 @@ run_load_test() {
         load-test.js
 }
 
-# Function to run stress test
+
 run_stress_test() {
     print_status "Running stress test..."
     k6 run \
@@ -80,7 +75,7 @@ run_stress_test() {
         stress-test.js
 }
 
-# Function to run spike test
+
 run_spike_test() {
     print_status "Running spike test..."
     k6 run \
@@ -88,7 +83,7 @@ run_spike_test() {
         spike-test.js
 }
 
-# Function to run volume test
+
 run_volume_test() {
     print_status "Running volume test for $VOLUME_DURATION..."
     k6 run \
@@ -97,7 +92,7 @@ run_volume_test() {
         volume-test.js
 }
 
-# Function to run all tests
+
 run_all_tests() {
     print_status "Running all performance tests..."
     
@@ -116,7 +111,6 @@ run_all_tests() {
     print_success "All tests completed!"
 }
 
-# Function to run tests with Docker
 run_docker_tests() {
     print_status "Running tests with Docker..."
     
@@ -146,7 +140,6 @@ run_docker_tests() {
     esac
 }
 
-# Function to show help
 show_help() {
     echo "SSU Backend Performance Testing Script"
     echo ""
@@ -174,7 +167,6 @@ show_help() {
     echo "  $0 volume --volume-duration 5m"
 }
 
-# Parse command line arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
         --url)
@@ -229,20 +221,20 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Main execution
+
 if [[ -z "$COMMAND" ]]; then
     print_error "No command specified"
     show_help
     exit 1
 fi
 
-# Check prerequisites
+
 if [[ "$COMMAND" != "docker" ]]; then
     check_k6
     check_backend
 fi
 
-# Execute command
+
 case $COMMAND in
     "load")
         run_load_test

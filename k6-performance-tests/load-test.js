@@ -2,17 +2,14 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Rate, Trend, Counter } from 'k6/metrics';
 
-// Custom metrics
 const errorRate = new Rate('error_rate');
 const responseTime = new Trend('response_time');
 const requestCount = new Counter('request_count');
 
-// Configuration
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 const VUS = __ENV.VUS || 10;
 const DURATION = __ENV.DURATION || '30s';
 
-// Test data
 const testData = {
     templates: {
         name: 'Test Template',
@@ -32,15 +29,15 @@ const testData = {
 
 export const options = {
     stages: [
-        { duration: '5s', target: 5 },   // Ramp up
-        { duration: DURATION, target: VUS }, // Stay at target
-        { duration: '5s', target: 0 },   // Ramp down
+        { duration: '5s', target: 5 },
+        { duration: DURATION, target: VUS },
+        { duration: '5s', target: 0 },
     ],
     thresholds: {
-        http_req_duration: ['p(95)<500'], // 95% of requests must complete below 500ms
-        http_req_failed: ['rate<0.1'],    // Error rate must be below 10%
-        error_rate: ['rate<0.1'],         // Custom error rate below 10%
-        response_time: ['p(95)<500'],     // Custom response time metric
+        http_req_duration: ['p(95)<500'],
+        http_req_failed: ['rate<0.1'],
+        error_rate: ['rate<0.1'],
+        response_time: ['p(95)<500'],
     },
 };
 
@@ -53,7 +50,6 @@ export function setup() {
 export default function(data) {
     const baseUrl = data.baseUrl;
     
-    // Test different endpoints with different weights
     const endpointTests = [
         { weight: 30, func: testTemplatesEndpoints },
         { weight: 25, func: testNotificationsEndpoints },
@@ -62,7 +58,6 @@ export default function(data) {
         { weight: 10, func: testUserLocationsEndpoints }
     ];
     
-    // Weighted random selection of endpoint tests
     const random = Math.random() * 100;
     let cumulativeWeight = 0;
     
@@ -74,12 +69,10 @@ export default function(data) {
         }
     }
     
-    sleep(1); // Wait 1 second between requests
+    sleep(1);
 }
 
-// Template endpoints testing
 function testTemplatesEndpoints(baseUrl) {
-    // GET /templates
     let response = http.get(`${baseUrl}/templates`);
     requestCount.add(1);
     responseTime.add(response.timings.duration);
@@ -95,7 +88,6 @@ function testTemplatesEndpoints(baseUrl) {
         errorRate.add(0);
     }
     
-    // POST /templates
     const payload = JSON.stringify(testData.templates);
     const params = {
         headers: {
@@ -119,9 +111,7 @@ function testTemplatesEndpoints(baseUrl) {
     }
 }
 
-// Notifications endpoints testing
 function testNotificationsEndpoints(baseUrl) {
-    // GET /notifications
     let response = http.get(`${baseUrl}/notifications`);
     requestCount.add(1);
     responseTime.add(response.timings.duration);
@@ -137,7 +127,7 @@ function testNotificationsEndpoints(baseUrl) {
         errorRate.add(0);
     }
     
-    // GET /notifications/latest
+/latest
     response = http.get(`${baseUrl}/notifications/latest`);
     requestCount.add(1);
     responseTime.add(response.timings.duration);
@@ -154,9 +144,7 @@ function testNotificationsEndpoints(baseUrl) {
     }
 }
 
-// Tags endpoints testing
 function testTagsEndpoints(baseUrl) {
-    // GET /tags
     const response = http.get(`${baseUrl}/tags`);
     requestCount.add(1);
     responseTime.add(response.timings.duration);
@@ -173,9 +161,7 @@ function testTagsEndpoints(baseUrl) {
     }
 }
 
-// Game Categories endpoints testing
 function testGameCategoriesEndpoints(baseUrl) {
-    // GET /game-categories
     const response = http.get(`${baseUrl}/game-categories`);
     requestCount.add(1);
     responseTime.add(response.timings.duration);
@@ -192,9 +178,7 @@ function testGameCategoriesEndpoints(baseUrl) {
     }
 }
 
-// User Locations endpoints testing
 function testUserLocationsEndpoints(baseUrl) {
-    // GET /user-locations
     const response = http.get(`${baseUrl}/user-locations`);
     requestCount.add(1);
     responseTime.add(response.timings.duration);

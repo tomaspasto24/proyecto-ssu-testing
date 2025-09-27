@@ -2,28 +2,26 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Rate, Trend, Counter } from 'k6/metrics';
 
-// Custom metrics
 const errorRate = new Rate('error_rate');
 const responseTime = new Trend('response_time');
 const requestCount = new Counter('request_count');
 const throughput = new Counter('throughput');
 
-// Configuration
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 
 export const options = {
     stages: [
-        { duration: '2m', target: 20 },   // Ramp up to 20 users
-        { duration: '5m', target: 50 },   // Ramp up to 50 users  
-        { duration: '10m', target: 100 }, // Ramp up to 100 users
-        { duration: '5m', target: 100 },  // Stay at 100 users
-        { duration: '2m', target: 0 },    // Ramp down to 0
+        { duration: '2m', target: 20 },
+        { duration: '5m', target: 50 },  
+        { duration: '10m', target: 100 },
+        { duration: '5m', target: 100 },
+        { duration: '2m', target: 0 },
     ],
     thresholds: {
-        http_req_duration: ['p(95)<1000'], // 95% of requests must complete below 1s
-        http_req_failed: ['rate<0.15'],    // Error rate must be below 15%
-        error_rate: ['rate<0.15'],         // Custom error rate below 15%
-        response_time: ['p(95)<1000'],     // Custom response time metric
+        http_req_duration: ['p(95)<1000'],
+        http_req_failed: ['rate<0.15'],
+        error_rate: ['rate<0.15'],
+        response_time: ['p(95)<1000'],
     },
 };
 
@@ -36,7 +34,6 @@ export function setup() {
 export default function(data) {
     const baseUrl = data.baseUrl;
     
-    // More aggressive testing for stress scenarios
     const stressTests = [
         { weight: 40, func: stressTestTemplates },
         { weight: 30, func: stressTestNotifications },
@@ -55,19 +52,16 @@ export default function(data) {
         }
     }
     
-    sleep(0.5); // Shorter sleep for more aggressive testing
+    sleep(0.5);
 }
 
-// Stress test templates with concurrent operations
 function stressTestTemplates(baseUrl) {
     const promises = [];
     
-    // Concurrent GET requests
     for (let i = 0; i < 3; i++) {
         promises.push(http.getAsync(`${baseUrl}/templates`));
     }
     
-    // Concurrent POST requests
     for (let i = 0; i < 2; i++) {
         const payload = JSON.stringify({
             name: `Stress Test Template ${Date.now()}-${i}`,
@@ -84,7 +78,6 @@ function stressTestTemplates(baseUrl) {
         promises.push(http.postAsync(`${baseUrl}/templates`, payload, params));
     }
     
-    // Wait for all requests to complete
     const responses = Promise.all(promises);
     
     responses.forEach(response => {
@@ -105,9 +98,7 @@ function stressTestTemplates(baseUrl) {
     });
 }
 
-// Stress test notifications with rapid requests
 function stressTestNotifications(baseUrl) {
-    // Rapid fire requests to different notification endpoints
     const endpoints = [
         '/notifications',
         '/notifications/latest',
@@ -133,7 +124,6 @@ function stressTestNotifications(baseUrl) {
     });
 }
 
-// Test concurrent operations across different endpoints
 function stressTestConcurrentOperations(baseUrl) {
     const endpoints = [
         '/templates',
@@ -162,7 +152,6 @@ function stressTestConcurrentOperations(baseUrl) {
     });
 }
 
-// Mixed endpoint stress test
 function stressTestMixedEndpoints(baseUrl) {
     const operations = [
         () => http.get(`${baseUrl}/templates`),
