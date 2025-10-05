@@ -127,7 +127,7 @@ function testNotificationsEndpoints(baseUrl) {
         errorRate.add(0);
     }
     
-/latest
+
     response = http.get(`${baseUrl}/notifications/latest`);
     requestCount.add(1);
     responseTime.add(response.timings.duration);
@@ -197,7 +197,6 @@ function testUserLocationsEndpoints(baseUrl) {
 
 export function teardown(data) {
     console.log('Performance test completed');
-    console.log(`Total requests made: ${requestCount.values.count}`);
-    console.log(`Average response time: ${responseTime.values.avg}ms`);
-    console.log(`Error rate: ${errorRate.values.rate * 100}%`);
+    console.log(`Average response time: ${responseTime.values?.avg || 0}ms`);
+    console.log(`Error rate: ${(errorRate.values?.rate || 0) * 100}%`);
 }
