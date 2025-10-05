@@ -229,7 +229,7 @@ if [[ -z "$COMMAND" ]]; then
 fi
 
 
-if [[ "$COMMAND" != "docker" ]]; then
+if [[ "$COMMAND" != "docker" ]]; then   
     check_k6
     check_backend
 fi
