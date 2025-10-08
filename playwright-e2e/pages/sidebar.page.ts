@@ -12,6 +12,7 @@ export class SidebarPage extends BasePage {
   private readonly navigationListSelector: Locator;
   private readonly segmentosLinkSelector: Locator;
   private readonly notificacionesLinkSelector: Locator;
+  private readonly templatesLinkSelector: Locator;
   private readonly settingsLinkSelector: Locator;
   private readonly logoutButtonSelector: Locator;
   private readonly toggleButtonSelector: Locator;
@@ -27,6 +28,7 @@ export class SidebarPage extends BasePage {
     this.navigationListSelector = page.locator('mat-nav-list');
     this.segmentosLinkSelector = page.locator('a[routerLink="/segmentos"]');
     this.notificacionesLinkSelector = page.locator('a[routerLink="/notificaciones"]');
+    this.templatesLinkSelector = page.locator('a[routerLink="/plantillas"]');
     this.settingsLinkSelector = page.locator('a[routerLink="/settings"]');
     this.logoutButtonSelector = page.locator('button.logout');
     this.toggleButtonSelector = page.locator('button.toggle-button');
@@ -71,6 +73,14 @@ export class SidebarPage extends BasePage {
   }
 
   /**
+   * Hacer clic en el enlace de Templates
+   */
+  async clickTemplates(): Promise<void> {
+    await this.templatesLinkSelector.click();
+    await this.page.waitForLoadState('networkidle');
+  }
+
+  /**
    * Hacer clic en el enlace de Settings
    */
   async clickSettings(): Promise<void> {
@@ -106,6 +116,14 @@ export class SidebarPage extends BasePage {
    */
   async isNotificacionesLinkActive(): Promise<boolean> {
     const classes = await this.notificacionesLinkSelector.getAttribute('class');
+    return classes?.includes('active-link') || false;
+  }
+
+  /**
+   * Verificar si el enlace de Templates está activo
+   */
+  async isTemplatesLinkActive(): Promise<boolean> {
+    const classes = await this.templatesLinkSelector.getAttribute('class');
     return classes?.includes('active-link') || false;
   }
 
@@ -194,6 +212,18 @@ export class SidebarPage extends BasePage {
   }
 
   /**
+   * Navegar a Templates usando el sidebar
+   */
+  async navigateToTemplates(): Promise<void> {
+    // Try multiple strategies to find and click the templates link
+    const templatesFound = await this.findAndClickTemplates();
+    if (!templatesFound) {
+      throw new Error('Could not find or click templates link');
+    }
+    await this.waitForNavigation();
+  }
+
+  /**
    * Find and click notificaciones link using multiple strategies
    */
   async findAndClickNotificaciones(): Promise<boolean> {
@@ -207,6 +237,40 @@ export class SidebarPage extends BasePage {
     const notificacionesByText = this.page.locator('a').filter({ hasText: /notificaciones/i });
     if (await this.isElementVisible(notificacionesByText)) {
       await notificacionesByText.click();
+      return true;
+    }
+    
+    return false;
+  }
+
+  /**
+   * Find and click templates link using multiple strategies
+   */
+  async findAndClickTemplates(): Promise<boolean> {
+    // Strategy 1: Original selector
+    if (await this.isElementVisible(this.templatesLinkSelector)) {
+      await this.templatesLinkSelector.click();
+      return true;
+    }
+    
+    // Strategy 2: Look for any link containing "plantillas" or "templates" text
+    const templatesByText = this.page.locator('a').filter({ hasText: /plantillas|templates/i });
+    if (await this.isElementVisible(templatesByText)) {
+      await templatesByText.click();
+      return true;
+    }
+    
+    // Strategy 3: Look for any link with href containing "plantillas"
+    const templatesByHref = this.page.locator('a[href*="plantillas"]');
+    if (await this.isElementVisible(templatesByHref)) {
+      await templatesByHref.click();
+      return true;
+    }
+    
+    // Strategy 4: Look for any element with routerLink containing "plantillas"
+    const templatesByRouterLink = this.page.locator('[routerLink*="plantillas"]');
+    if (await this.isElementVisible(templatesByRouterLink)) {
+      await templatesByRouterLink.click();
       return true;
     }
     
@@ -300,6 +364,7 @@ export class SidebarPage extends BasePage {
     // Try multiple selector strategies for segmentos link
     const segmentosVisible = await this.findSegmentosLink();
     const notificacionesVisible = await this.findNotificacionesLink();
+    const templatesVisible = await this.findTemplatesLink();
     const settingsVisible = await this.findSettingsLink();
     const logoutVisible = await this.findLogoutButton();
     
@@ -309,6 +374,10 @@ export class SidebarPage extends BasePage {
     
     if (!notificacionesVisible) {
       console.log('⚠️ Notificaciones link not found, but continuing...');
+    }
+    
+    if (!templatesVisible) {
+      console.log('⚠️ Templates link not found, but continuing...');
     }
     
     if (!settingsVisible) {
@@ -391,6 +460,32 @@ export class SidebarPage extends BasePage {
     // Strategy 2: Look for any link containing "notificaciones" text
     const notificacionesByText = this.page.locator('a').filter({ hasText: /notificaciones/i });
     visible = await this.isElementVisible(notificacionesByText);
+    if (visible) return true;
+    
+    return false;
+  }
+
+  /**
+   * Try multiple strategies to find the templates link
+   */
+  async findTemplatesLink(): Promise<boolean> {
+    // Strategy 1: Original selector
+    let visible = await this.isElementVisible(this.templatesLinkSelector);
+    if (visible) return true;
+    
+    // Strategy 2: Look for any link containing "plantillas" or "templates" text
+    const templatesByText = this.page.locator('a').filter({ hasText: /plantillas|templates/i });
+    visible = await this.isElementVisible(templatesByText);
+    if (visible) return true;
+    
+    // Strategy 3: Look for any link with href containing "plantillas"
+    const templatesByHref = this.page.locator('a[href*="plantillas"]');
+    visible = await this.isElementVisible(templatesByHref);
+    if (visible) return true;
+    
+    // Strategy 4: Look for any element with routerLink containing "plantillas"
+    const templatesByRouterLink = this.page.locator('[routerLink*="plantillas"]');
+    visible = await this.isElementVisible(templatesByRouterLink);
     if (visible) return true;
     
     return false;

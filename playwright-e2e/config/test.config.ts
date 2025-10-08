@@ -30,6 +30,7 @@ export const TEST_CONFIG = {
     LOGIN: '/',
     SEGMENTS: '/segmentos',
     NOTIFICATIONS: '/notificaciones',
+    TEMPLATES: '/plantillas',
     DASHBOARD: '/segmentos' // Using segments as dashboard for now
   },
   
