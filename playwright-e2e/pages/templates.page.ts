@@ -43,11 +43,8 @@
 
 //   /**
 //    * Navegar a la página de templates
-//    * Nota: La ruta de templates está comentada en el routing, 
-//    * por lo que esta página podría no estar disponible actualmente
 //    */
 //   async goto(): Promise<void> {
-//     // Como la ruta está comentada, intentamos navegar directamente
 //     await super.goto('/plantillas');
 //     await this.verifyPageLoaded();
 //   }
@@ -212,7 +209,6 @@
 //     try {
 //       await this.verifyInitialState();
 //     } catch (error) {
-//       // Si la página no es accesible, podría ser porque la ruta está comentada
 //       console.warn('Templates page might not be accessible:', error);
 //       throw new Error('Templates page is not accessible - route might be commented out');
 //     }
