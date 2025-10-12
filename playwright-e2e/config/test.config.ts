@@ -17,7 +17,7 @@ export const TEST_CONFIG = {
   TEST_DATA: {
     VALID_USER: {
       username: 'tomas.silva',
-      password: '42225045'
+      password: 'test123'
     },
     INVALID_USER: {
       username: 'invalid@example.com',
