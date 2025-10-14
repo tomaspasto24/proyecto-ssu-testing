@@ -22,7 +22,6 @@ export class SegmentsPage extends BasePage {
   constructor(page: Page) {
     super(page);
 
-    // Buscar el contenedor principal de la grilla de segmentos
     this.segmentsGridSelector = page.locator("div.grid").first();
     this.segmentCardsSelector = page.locator("app-card");
     this.loadingMessageSelector = page.getByText("Cargando segmentos...");
@@ -50,19 +49,17 @@ export class SegmentsPage extends BasePage {
    * Verificar que la página de segmentos se ha cargado correctamente
    */
   async verifyPageLoaded(): Promise<void> {
-    // Wait for the segments list component to be present
     const segmentsList = this.page.locator("app-segments-list");
     await this.waitForElement(segmentsList);
-    
-    // Wait for either the grid, loading message, empty message, or error message to appear
+
     await this.page.waitForFunction(
       () => {
         const grid = document.querySelector("div.grid");
-        const loading = Array.from(document.querySelectorAll("p")).find(
-          (p) => p.textContent?.includes("Cargando segmentos...")
+        const loading = Array.from(document.querySelectorAll("p")).find((p) =>
+          p.textContent?.includes("Cargando segmentos...")
         );
-        const empty = Array.from(document.querySelectorAll("p")).find(
-          (p) => p.textContent?.includes("No hay segmentos disponibles")
+        const empty = Array.from(document.querySelectorAll("p")).find((p) =>
+          p.textContent?.includes("No hay segmentos disponibles")
         );
         const error = document.querySelector(".bg-red-100");
         return grid || loading || empty || error;
@@ -122,10 +119,8 @@ export class SegmentsPage extends BasePage {
    * Verificar que la grilla de segmentos está visible
    */
   async verifySegmentsGridIsVisible(): Promise<void> {
-    // Wait for content to load
     await this.waitForSegmentsLoad();
-    
-    // Check if there are segments - if yes, grid should be visible
+
     const segmentsCount = await this.getSegmentsCount();
     if (segmentsCount > 0) {
       const isVisible = await this.isElementVisible(this.segmentsGridSelector);
@@ -133,7 +128,6 @@ export class SegmentsPage extends BasePage {
         throw new Error("Segments grid is not visible despite having segments");
       }
     }
-    // If no segments, that's ok - empty message should be shown instead
   }
 
   /**
@@ -178,9 +172,7 @@ export class SegmentsPage extends BasePage {
    * Hacer clic en el botón de ver de un segmento específico
    */
   async clickViewSegment(index: number = 0): Promise<void> {
-    const viewButtons = this.page.locator(
-      'app-icon-button[icon="visibility"]'
-    );
+    const viewButtons = this.page.locator('app-icon-button[icon="visibility"]');
     await viewButtons.nth(index).click();
     await this.page.waitForLoadState("networkidle");
   }
@@ -258,9 +250,7 @@ export class SegmentsPage extends BasePage {
     const deleteVisible = await this.isElementVisible(deleteButton);
 
     if (!viewVisible || !editVisible || !copyVisible || !deleteVisible) {
-      throw new Error(
-        "Not all action buttons are visible in segment card"
-      );
+      throw new Error("Not all action buttons are visible in segment card");
     }
   }
 
@@ -274,12 +264,11 @@ export class SegmentsPage extends BasePage {
           (p) => p.textContent?.includes("Cargando segmentos...")
         );
         const segments = document.querySelectorAll("app-card");
-        const emptyText = Array.from(document.querySelectorAll("p")).find(
-          (p) => p.textContent?.includes("No hay segmentos disponibles")
+        const emptyText = Array.from(document.querySelectorAll("p")).find((p) =>
+          p.textContent?.includes("No hay segmentos disponibles")
         );
         const errorDiv = document.querySelector(".bg-red-100");
-        
-        // Loading finished if we have segments, empty message, error, or no loading text
+
         return !loadingText && (segments.length > 0 || emptyText || errorDiv);
       },
       { timeout: TEST_CONFIG.TIMEOUTS.LONG }
@@ -363,7 +352,9 @@ export class SegmentsPage extends BasePage {
    * Buscar segmentos usando el filtro de búsqueda
    */
   async searchSegments(searchText: string): Promise<void> {
-    const searchInput = this.page.locator('input[placeholder="Buscar segmentos..."]');
+    const searchInput = this.page.locator(
+      'input[placeholder="Buscar segmentos..."]'
+    );
     await searchInput.fill(searchText);
     await this.page.waitForTimeout(1000);
   }
@@ -378,5 +369,471 @@ export class SegmentsPage extends BasePage {
       throw new Error("Segments list component is not visible");
     }
   }
-}
 
+  /**
+   * Verificar que el formulario de creación está visible
+   */
+  async verifyCreateFormIsVisible(): Promise<void> {
+    const createForm = this.page.locator("app-segment-form");
+    await this.waitForElement(createForm);
+    const isVisible = await this.isElementVisible(createForm);
+    if (!isVisible) {
+      throw new Error("Create segment form is not visible");
+    }
+  }
+
+  /**
+   * Verificar que el formulario de edición está visible
+   */
+  async verifyEditFormIsVisible(): Promise<void> {
+    const editForm = this.page.locator("app-segment-form");
+    await this.waitForElement(editForm);
+    const isVisible = await this.isElementVisible(editForm);
+    if (!isVisible) {
+      throw new Error("Edit segment form is not visible");
+    }
+  }
+
+  /**
+   * Llenar el formulario de segmento con los datos proporcionados
+   */
+  async fillSegmentForm(segmentData: {
+    name: string;
+    description?: string;
+    channel?: string;
+    criteria?: string;
+  }): Promise<void> {
+    console.log("📝 Filling segment form...");
+
+    console.log("🔤 Filling name field...");
+    const nameSelectors = [
+      'input[name="name"]',
+      'input[placeholder*="nombre"]',
+      'input[placeholder*="Nombre"]',
+      'input[formControlName="name"]',
+      'input[ng-reflect-name="name"]',
+    ];
+
+    let nameInput = null;
+    for (const selector of nameSelectors) {
+      const element = this.page.locator(selector).first();
+      if ((await element.count()) > 0) {
+        nameInput = element;
+        break;
+      }
+    }
+
+    if (nameInput) {
+      await nameInput.fill(segmentData.name);
+      console.log(`✅ Name filled: ${segmentData.name}`);
+    } else {
+      console.log("⚠️ Name field not found, trying generic input...");
+      const genericInput = this.page.locator('input[type="text"]').first();
+      if ((await genericInput.count()) > 0) {
+        await genericInput.fill(segmentData.name);
+        console.log(`✅ Name filled in generic input: ${segmentData.name}`);
+      } else {
+        throw new Error("Could not find name input field");
+      }
+    }
+
+    if (segmentData.description) {
+      console.log("📄 Filling description field...");
+      const descriptionSelectors = [
+        'textarea[name="description"]',
+        'input[name="description"]',
+        'textarea[placeholder*="descripción"]',
+        'textarea[formControlName="description"]',
+      ];
+
+      let descriptionInput = null;
+      for (const selector of descriptionSelectors) {
+        const element = this.page.locator(selector).first();
+        if ((await element.count()) > 0) {
+          descriptionInput = element;
+          break;
+        }
+      }
+
+      if (descriptionInput) {
+        await descriptionInput.fill(segmentData.description);
+        console.log(`✅ Description filled: ${segmentData.description}`);
+      } else {
+        console.log("⚠️ Description field not found, skipping...");
+      }
+    }
+
+    if (segmentData.channel) {
+      console.log("📺 Looking for channel field...");
+      const channelSelectors = [
+        'select[name="channel"]',
+        'mat-select[name="channel"]',
+        'select[formControlName="channel"]',
+        'mat-select[formControlName="channel"]',
+      ];
+
+      let channelSelect = null;
+      for (const selector of channelSelectors) {
+        const element = this.page.locator(selector).first();
+        if ((await element.count()) > 0) {
+          channelSelect = element;
+          break;
+        }
+      }
+
+      if (channelSelect) {
+        try {
+          await channelSelect.click();
+          await this.page.waitForTimeout(500);
+          const option = this.page
+            .locator(
+              `mat-option:has-text("${segmentData.channel}"), option:has-text("${segmentData.channel}")`
+            )
+            .first();
+          if ((await option.count()) > 0) {
+            await option.click();
+            console.log(`✅ Channel selected: ${segmentData.channel}`);
+          } else {
+            console.log(
+              `⚠️ Channel option "${segmentData.channel}" not found, selecting first available option`
+            );
+            const firstOption = this.page.locator("mat-option, option").first();
+            if ((await firstOption.count()) > 0) {
+              await firstOption.click();
+            }
+          }
+        } catch (error) {
+          console.log(`⚠️ Could not select channel: ${error.message}`);
+        }
+      } else {
+        console.log("⚠️ Channel field not found, skipping...");
+      }
+    }
+
+    if (segmentData.criteria) {
+      console.log("🎯 Filling criteria field...");
+      const criteriaSelectors = [
+        'textarea[name="criteria"]',
+        'input[name="criteria"]',
+        'textarea[placeholder*="criterio"]',
+        'textarea[formControlName="criteria"]',
+      ];
+
+      let criteriaInput = null;
+      for (const selector of criteriaSelectors) {
+        const element = this.page.locator(selector).first();
+        if ((await element.count()) > 0) {
+          criteriaInput = element;
+          break;
+        }
+      }
+
+      if (criteriaInput) {
+        await criteriaInput.fill(segmentData.criteria);
+        console.log(`✅ Criteria filled: ${segmentData.criteria}`);
+      } else {
+        console.log("⚠️ Criteria field not found, skipping...");
+      }
+    }
+
+    console.log("🏛️ Selecting a department...");
+    try {
+      const departmentSelectors = [
+        'mat-select[role="combobox"]:has-text("Seleccione departamentos")',
+        'mat-select[id="mat-select-3"]',
+        "mat-select.mat-mdc-select-multiple",
+        "app-dropdown-multiselect-generic mat-select",
+      ];
+
+      let departmentSelect = null;
+      for (const selector of departmentSelectors) {
+        const element = this.page.locator(selector).first();
+        if ((await element.count()) > 0) {
+          departmentSelect = element;
+          console.log(`✅ Found department selector: ${selector}`);
+          break;
+        }
+      }
+
+      if (departmentSelect) {
+        await departmentSelect.click();
+        console.log("✅ Department mat-select clicked");
+        await this.page.waitForTimeout(1500);
+
+        const options = this.page.locator("mat-option");
+        const optionCount = await options.count();
+        console.log(`📋 Found ${optionCount} department options`);
+
+        if (optionCount > 0) {
+          const firstOption = options.first();
+          await firstOption.click();
+          console.log("✅ Single department option selected");
+
+          await this.page.waitForTimeout(500);
+
+          const selectedText = await departmentSelect.textContent();
+          console.log(`📋 Selected department: ${selectedText}`);
+        } else {
+          console.log("⚠️ No mat-option elements found");
+        }
+      } else {
+        console.log("⚠️ Department mat-select not found");
+      }
+    } catch (error) {
+      console.log(`⚠️ Could not select department: ${error.message}`);
+    }
+
+    console.log("✅ Form filling completed");
+  }
+
+  /**
+   * Hacer clic en el botón de guardar del formulario
+   */
+  async clickSaveButton(): Promise<void> {
+    console.log("🔘 Looking for save/create button...");
+
+    const buttonSelector =
+      'button.bg-black.text-white:has(span.align-middle:text("Crear"))';
+
+    let saveButton = null;
+    const element = this.page.locator(buttonSelector).first();
+    if ((await element.count()) > 0) {
+      const isVisible = await element.isVisible();
+      const isEnabled = await element.isEnabled();
+      if (isVisible && isEnabled) {
+        saveButton = element;
+      }
+    }
+
+    if (saveButton) {
+      try {
+        await saveButton.click();
+        console.log("✅ Save button clicked");
+      } catch (error) {
+        console.log("⚠️ Normal click failed, trying force click...");
+
+        await saveButton.click({ force: true });
+        console.log("✅ Save button clicked with force");
+      }
+
+      console.log("⏳ Waiting for modal to close...");
+      try {
+        await this.page
+          .locator('mat-dialog, .modal, [role="dialog"]')
+          .waitFor({ state: "hidden", timeout: 10000 });
+        console.log("✅ Modal closed successfully");
+      } catch (error) {
+        console.log("⚠️ Modal might still be open, but continuing...");
+      }
+
+      await this.page.waitForLoadState("networkidle");
+      await this.page.waitForTimeout(3000);
+    } else {
+      throw new Error("Could not find save/create button");
+    }
+  }
+
+  /**
+   * Hacer clic en el botón de cancelar del formulario
+   */
+  async clickCancelButton(): Promise<void> {
+    const cancelButton = this.page
+      .getByRole("button", { name: /cancelar|cancel/i })
+      .first();
+    await cancelButton.click();
+    await this.page.waitForLoadState("networkidle");
+  }
+
+  /**
+   * Verificar que se muestra un mensaje de éxito
+   */
+  async verifySuccessMessage(): Promise<void> {
+    const successMessage = this.page
+      .locator('.bg-green-100, .success-message, [class*="success"]')
+      .first();
+    await this.waitForElement(successMessage);
+    const isVisible = await this.isElementVisible(successMessage);
+    if (!isVisible) {
+      throw new Error("Success message is not visible");
+    }
+  }
+
+  /**
+   * Verificar que se muestra un mensaje de error en el formulario
+   */
+  async verifyFormErrorMessage(): Promise<void> {
+    const errorMessage = this.page
+      .locator('.bg-red-100, .error-message, [class*="error"]')
+      .first();
+    await this.waitForElement(errorMessage);
+    const isVisible = await this.isElementVisible(errorMessage);
+    if (!isVisible) {
+      throw new Error("Form error message is not visible");
+    }
+  }
+
+  /**
+   * Obtener el mensaje de error del formulario
+   */
+  async getFormErrorMessage(): Promise<string | null> {
+    const errorMessage = this.page
+      .locator('.bg-red-100, .error-message, [class*="error"]')
+      .first();
+    if (await this.isElementVisible(errorMessage)) {
+      return await errorMessage.textContent();
+    }
+    return null;
+  }
+
+  /**
+   * Crear un nuevo segmento
+   */
+  async createSegment(segmentData: {
+    name: string;
+    description?: string;
+    channel?: string;
+    criteria?: string;
+  }): Promise<void> {
+    await this.clickCreateButton();
+    await this.verifyCreateFormIsVisible();
+    await this.fillSegmentForm(segmentData);
+
+    const viewport = this.page.viewportSize() || { width: 1280, height: 720 };
+    const centerX = Math.floor(viewport.width / 2);
+    const centerY = Math.floor(viewport.height / 2);
+    await this.page.mouse.click(centerX, centerY);
+    await this.clickSaveButton();
+  }
+
+  /**
+   * Editar un segmento existente
+   */
+  async editSegment(
+    index: number,
+    segmentData: {
+      name?: string;
+      description?: string;
+      channel?: string;
+      criteria?: string;
+    }
+  ): Promise<void> {
+    await this.clickEditSegment(index);
+    await this.verifyEditFormIsVisible();
+
+    if (segmentData.name) {
+      const nameInput = this.page
+        .locator(
+          'input[name="name"], input[placeholder*="nombre"], input[placeholder*="Nombre"]'
+        )
+        .first();
+      await nameInput.fill(segmentData.name);
+    }
+
+    if (segmentData.description) {
+      const descriptionInput = this.page
+        .locator(
+          'textarea[name="description"], textarea[placeholder*="descripción"], input[name="description"]'
+        )
+        .first();
+      await descriptionInput.fill(segmentData.description);
+    }
+
+    if (segmentData.channel) {
+      const channelSelect = this.page
+        .locator('select[name="channel"], mat-select[name="channel"]')
+        .first();
+      await channelSelect.click();
+      await this.page
+        .locator(`mat-option:has-text("${segmentData.channel}")`)
+        .first()
+        .click();
+    }
+
+    if (segmentData.criteria) {
+      const criteriaInput = this.page
+        .locator(
+          'textarea[name="criteria"], input[name="criteria"], textarea[placeholder*="criterio"]'
+        )
+        .first();
+      await criteriaInput.fill(segmentData.criteria);
+    }
+
+    await this.clickSaveButton();
+  }
+
+  /**
+   * Confirmar eliminación de segmento
+   */
+  async confirmDeleteSegment(): Promise<void> {
+    const confirmButton = this.page
+      .getByRole("button", { name: /confirmar|sí|yes|eliminar/i })
+      .first();
+    await confirmButton.click();
+    await this.page.waitForLoadState("networkidle");
+  }
+
+  /**
+   * Cancelar eliminación de segmento
+   */
+  async cancelDeleteSegment(): Promise<void> {
+    const cancelButton = this.page
+      .getByRole("button", { name: /cancelar|cancel|no/i })
+      .first();
+    await cancelButton.click();
+    await this.page.waitForLoadState("networkidle");
+  }
+
+  /**
+   * Verificar que el modal de confirmación de eliminación está visible
+   */
+  async verifyDeleteConfirmationModal(): Promise<void> {
+    const modal = this.page
+      .locator('mat-dialog, .modal, [role="dialog"]')
+      .first();
+    await this.waitForElement(modal);
+    const isVisible = await this.isElementVisible(modal);
+    if (!isVisible) {
+      throw new Error("Delete confirmation modal is not visible");
+    }
+  }
+
+  /**
+   * Buscar un segmento por nombre
+   */
+  async findSegmentByName(segmentName: string): Promise<number> {
+    const segmentCards = this.segmentCardsSelector;
+    const count = await segmentCards.count();
+
+    for (let i = 0; i < count; i++) {
+      const card = segmentCards.nth(i);
+      const title = await card
+        .locator("[title], h3, .segment-name")
+        .first()
+        .textContent();
+      if (title?.includes(segmentName)) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * Verificar que un segmento existe en la lista
+   */
+  async verifySegmentExists(segmentName: string): Promise<void> {
+    const index = await this.findSegmentByName(segmentName);
+    if (index === -1) {
+      throw new Error(`Segment with name "${segmentName}" not found`);
+    }
+  }
+
+  /**
+   * Verificar que un segmento no existe en la lista
+   */
+  async verifySegmentNotExists(segmentName: string): Promise<void> {
+    const index = await this.findSegmentByName(segmentName);
+    if (index !== -1) {
+      throw new Error(`Segment with name "${segmentName}" still exists`);
+    }
+  }
+}
