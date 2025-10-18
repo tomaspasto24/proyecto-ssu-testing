@@ -37,7 +37,6 @@ test.describe("Templates Page Tests", () => {
 
       await page.screenshot({ path: "templates-page.png", fullPage: true });
     } catch (error) {
-      console.error("Templates navigation test failed:", error);
       await page.screenshot({
         path: "templates-navigation-failure.png",
         fullPage: true,
@@ -59,12 +58,10 @@ test.describe("Templates Page Tests", () => {
       await templatesPage.verifyInitialState();
 
       const pageState = await templatesPage.getPageState();
-      console.log("Templates page state:", pageState);
 
       expect(pageState.hasError).toBe(false);
       expect(pageState.errorMessage).toBeNull();
     } catch (error) {
-      console.error("Templates initial state test failed:", error);
       await page.screenshot({
         path: "templates-initial-state-failure.png",
         fullPage: true,
@@ -90,18 +87,15 @@ test.describe("Templates Page Tests", () => {
       await templatesPage.waitForTemplatesLoad();
 
       const templatesCount = await templatesPage.getTemplatesCount();
-      console.log(`Found ${templatesCount} templates`);
 
       if (templatesCount > 0) {
         await templatesPage.verifyTemplateActionButtons(0);
         const templateInfo = await templatesPage.getTemplateInfo(0);
-        console.log("First template info:", templateInfo);
       } else {
         const hasNoTemplates = await templatesPage.hasNoTemplates();
         expect(hasNoTemplates).toBe(true);
       }
     } catch (error) {
-      console.error("Templates grid test failed:", error);
       await page.screenshot({
         path: "templates-grid-failure.png",
         fullPage: true,
@@ -136,12 +130,9 @@ test.describe("Templates Page Tests", () => {
         await templatesPage.clickCopyTemplate(0);
         await page.waitForTimeout(1000);
 
-        console.log("All template action buttons clicked successfully");
       } else {
-        console.log("No templates available to test action buttons");
       }
     } catch (error) {
-      console.error("Template action buttons test failed:", error);
       await page.screenshot({
         path: "templates-action-buttons-failure.png",
         fullPage: true,
@@ -162,7 +153,6 @@ test.describe("Templates Page Tests", () => {
       await sidebarPage.navigateToTemplates();
 
       const isLoading = await templatesPage.isLoading();
-      console.log("Initial loading state:", isLoading);
 
       await templatesPage.waitForTemplatesLoad();
 
@@ -170,13 +160,9 @@ test.describe("Templates Page Tests", () => {
       const hasTemplates = (await templatesPage.getTemplatesCount()) > 0;
       const hasNoTemplates = await templatesPage.hasNoTemplates();
 
-      console.log("Final loading state:", finalLoadingState);
-      console.log("Has templates:", hasTemplates);
-      console.log("Shows no templates message:", hasNoTemplates);
 
       expect(finalLoadingState).toBe(false);
     } catch (error) {
-      console.error("Templates loading states test failed:", error);
       await page.screenshot({
         path: "templates-loading-states-failure.png",
         fullPage: true,
@@ -206,9 +192,7 @@ test.describe("Templates Page Tests", () => {
       expect(currentUrl).toContain("/plantillas");
 
       const isTemplatesActive = await sidebarPage.isTemplatesLinkActive();
-      console.log("Templates link active:", isTemplatesActive);
     } catch (error) {
-      console.error("Sidebar templates navigation test failed:", error);
       await page.screenshot({
         path: "sidebar-templates-navigation-failure.png",
         fullPage: true,
@@ -235,17 +219,14 @@ test.describe("Templates Page Tests", () => {
       const errorMessage = await templatesPage.getErrorMessage();
 
       if (hasError) {
-        console.log("Error found on templates page:", errorMessage);
 
         await page.screenshot({
           path: "templates-error-state.png",
           fullPage: true,
         });
       } else {
-        console.log("No errors found on templates page");
       }
     } catch (error) {
-      console.error("Templates error handling test failed:", error);
       await page.screenshot({
         path: "templates-error-handling-failure.png",
         fullPage: true,
@@ -270,9 +251,7 @@ test.describe("Templates Page Tests", () => {
       await templatesPage.verifyTemplatesGridIsVisible();
 
       const pageTitle = await page.title();
-      console.log("Page title:", pageTitle);
     } catch (error) {
-      console.error("Templates accessibility test failed:", error);
       await page.screenshot({
         path: "templates-accessibility-failure.png",
         fullPage: true,
@@ -307,13 +286,10 @@ test.describe("Templates Page Edge Cases", () => {
       const currentUrl = await page.url();
 
       if (currentUrl.includes("/login") || currentUrl.includes("auth")) {
-        console.log("Correctly redirected to login page");
       } else if (currentUrl.includes("/plantillas")) {
-        console.log("Successfully accessed templates page directly");
         await templatesPage.verifyPageLoaded();
       }
     } catch (error) {
-      console.log("Direct navigation test completed with expected behavior");
     }
   });
 
@@ -338,9 +314,7 @@ test.describe("Templates Page Edge Cases", () => {
       await page.reload();
       await templatesPage.waitForTemplatesLoad();
 
-      console.log("Responsive behavior test completed successfully");
     } catch (error) {
-      console.error("Templates responsive test failed:", error);
       await page.screenshot({
         path: "templates-responsive-failure.png",
         fullPage: true,
@@ -366,11 +340,9 @@ test.describe("Templates Page Edge Cases", () => {
       const navigationEndTime = Date.now();
 
       const loadTime = navigationEndTime - navigationStartTime;
-      console.log(`Templates page load time: ${loadTime}ms`);
 
       expect(loadTime).toBeLessThan(10000);
     } catch (error) {
-      console.error("Templates performance test failed:", error);
       throw error;
     }
   });
@@ -416,9 +388,7 @@ test.describe("Templates Page Integration Tests", () => {
       const notificationsUrl = await page.url();
       expect(notificationsUrl).toContain("/notificaciones");
 
-      console.log("Navigation between pages completed successfully");
     } catch (error) {
-      console.error("Templates integration navigation test failed:", error);
       await page.screenshot({
         path: "templates-integration-navigation-failure.png",
         fullPage: true,
@@ -447,10 +417,7 @@ test.describe("Templates Page Integration Tests", () => {
 
       const finalState = await templatesPage.getPageState();
 
-      console.log("Initial state:", initialState);
-      console.log("Final state:", finalState);
     } catch (error) {
-      console.error("Templates state persistence test failed:", error);
       throw error;
     }
   });

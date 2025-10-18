@@ -40,7 +40,6 @@ test.describe("Dashboard Navigation Tests", () => {
       } else {
       }
     } catch (error) {
-      console.error("Basic navigation test failed:", error);
       await page.screenshot({
         path: "basic-navigation-failure.png",
         fullPage: true,
@@ -73,7 +72,6 @@ test.describe("Dashboard Navigation Tests", () => {
       await sidebarPage.navigateToSegmentos();
       await dashboardPage.verifyCurrentUrl();
     } catch (error) {
-      console.error("Navigation test failed:", error);
       await page.screenshot({
         path: "navigation-test-failure.png",
         fullPage: true,
@@ -107,7 +105,6 @@ test.describe("Dashboard Navigation Tests", () => {
 
       await dashboardPage.verifySegmentsListIsVisible();
     } catch (error) {
-      console.error("Search and create test failed:", error);
       await page.screenshot({
         path: "search-create-test-failure.png",
         fullPage: true,
@@ -141,7 +138,6 @@ test.describe("Dashboard Navigation Tests", () => {
       const isOpen = await sidebarPage.isSidebarOpen();
       expect(isOpen).toBe(true);
     } catch (error) {
-      console.error("Responsive test failed:", error);
       await page.screenshot({
         path: "responsive-test-failure.png",
         fullPage: true,

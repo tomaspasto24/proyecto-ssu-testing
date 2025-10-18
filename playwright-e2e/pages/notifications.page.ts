@@ -272,7 +272,6 @@ export class NotificationsPage extends BasePage {
     try {
       await this.verifyInitialState();
     } catch (error) {
-      console.warn("Notifications page might not be accessible:", error);
       throw new Error(
         "Notifications page is not accessible - route might be commented out"
       );

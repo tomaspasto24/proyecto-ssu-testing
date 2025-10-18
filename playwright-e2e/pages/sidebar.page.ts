@@ -294,13 +294,11 @@ export class SidebarPage extends BasePage {
     // Router outlet might be hidden initially, so we'll check if it exists but not require it to be visible
     const routerOutletExists = await this.routerOutletSelector.count() > 0;
     if (!routerOutletExists) {
-      console.log('⚠️ Router outlet not found, but continuing...');
     } else {
       // If it exists, wait a bit for it to potentially become visible
       try {
         await this.routerOutletSelector.waitFor({ state: 'visible', timeout: 5000 });
       } catch (error) {
-        console.log('⚠️ Router outlet exists but is not visible, continuing anyway...');
       }
     }
   }
@@ -321,20 +319,16 @@ export class SidebarPage extends BasePage {
     try {
       await this.verifyLogoIsVisible();
     } catch (error) {
-      console.log('⚠️ Logo verification failed, but continuing...');
     }
     
     const navItems = await this.getNavigationItems();
     if (navItems.length === 0) {
-      console.log('⚠️ No navigation items found in sidebar, but continuing...');
     } else {
-      console.log('✅ Found navigation items:', navItems);
     }
     
     try {
       await this.verifyMainContentIsVisible();
     } catch (error) {
-      console.log('⚠️ Main content verification failed, but continuing...');
     }
   }
 
@@ -373,19 +367,15 @@ export class SidebarPage extends BasePage {
     }
     
     if (!notificacionesVisible) {
-      console.log('⚠️ Notificaciones link not found, but continuing...');
     }
     
     if (!templatesVisible) {
-      console.log('⚠️ Templates link not found, but continuing...');
     }
     
     if (!settingsVisible) {
-      console.log('⚠️ Settings link not found, but continuing...');
     }
     
     if (!logoutVisible) {
-      console.log('⚠️ Logout button not found, but continuing...');
     }
   }
 
@@ -393,34 +383,28 @@ export class SidebarPage extends BasePage {
    * Debug method to log all available sidebar links
    */
   async debugSidebarLinks(): Promise<void> {
-    console.log('=== DEBUGGING SIDEBAR STRUCTURE ===');
     
     // Check for any navigation elements
     const allLinks = this.page.locator('a');
     const linkCount = await allLinks.count();
-    console.log(`Total links found: ${linkCount}`);
     
     for (let i = 0; i < linkCount; i++) {
       const link = allLinks.nth(i);
       const text = await link.textContent();
       const href = await link.getAttribute('href');
       const routerLink = await link.getAttribute('routerLink');
-      console.log(`Link ${i}: text="${text}", href="${href}", routerLink="${routerLink}"`);
     }
     
     // Check for any buttons
     const allButtons = this.page.locator('button');
     const buttonCount = await allButtons.count();
-    console.log(`Total buttons found: ${buttonCount}`);
     
     for (let i = 0; i < buttonCount; i++) {
       const button = allButtons.nth(i);
       const text = await button.textContent();
       const classes = await button.getAttribute('class');
-      console.log(`Button ${i}: text="${text}", classes="${classes}"`);
     }
     
-    console.log('=== END DEBUGGING ===');
   }
 
   /**

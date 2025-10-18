@@ -40,7 +40,6 @@ test.describe("Notifications Page Tests", () => {
         fullPage: true,
       });
     } catch (error) {
-      console.error("Notifications navigation test failed:", error);
       await page.screenshot({
         path: "notifications-navigation-failure.png",
         fullPage: true,
@@ -62,12 +61,10 @@ test.describe("Notifications Page Tests", () => {
       await notificationsPage.verifyInitialState();
 
       const pageState = await notificationsPage.getPageState();
-      console.log("Notifications page state:", pageState);
 
       expect(pageState.hasError).toBe(false);
       expect(pageState.errorMessage).toBeNull();
     } catch (error) {
-      console.error("Notifications initial state test failed:", error);
       await page.screenshot({
         path: "notifications-initial-state-failure.png",
         fullPage: true,
@@ -94,20 +91,17 @@ test.describe("Notifications Page Tests", () => {
 
       const notificationsCount =
         await notificationsPage.getNotificationsCount();
-      console.log(`Found ${notificationsCount} notifications`);
 
       if (notificationsCount > 0) {
         await notificationsPage.verifyNotificationActionButtons(0);
         const notificationInfo =
           await notificationsPage.getNotificationInfo(0);
-        console.log("First notification info:", notificationInfo);
       } else {
         const hasNoNotifications =
           await notificationsPage.hasNoNotifications();
         expect(hasNoNotifications || notificationsCount === 0).toBe(true);
       }
     } catch (error) {
-      console.error("Notifications container test failed:", error);
       await page.screenshot({
         path: "notifications-container-failure.png",
         fullPage: true,
@@ -143,12 +137,9 @@ test.describe("Notifications Page Tests", () => {
         await notificationsPage.clickCopyNotification(0);
         await page.waitForTimeout(1000);
 
-        console.log("All notification action buttons clicked successfully");
       } else {
-        console.log("No notifications available to test action buttons");
       }
     } catch (error) {
-      console.error("Notification action buttons test failed:", error);
       await page.screenshot({
         path: "notifications-action-buttons-failure.png",
         fullPage: true,
@@ -169,7 +160,6 @@ test.describe("Notifications Page Tests", () => {
       await sidebarPage.navigateToNotificaciones();
 
       const isLoading = await notificationsPage.isLoading();
-      console.log("Initial loading state:", isLoading);
 
       await notificationsPage.waitForNotificationsLoad();
 
@@ -178,13 +168,9 @@ test.describe("Notifications Page Tests", () => {
         (await notificationsPage.getNotificationsCount()) > 0;
       const hasNoNotifications = await notificationsPage.hasNoNotifications();
 
-      console.log("Final loading state:", finalLoadingState);
-      console.log("Has notifications:", hasNotifications);
-      console.log("Shows no notifications message:", hasNoNotifications);
 
       expect(finalLoadingState).toBe(false);
     } catch (error) {
-      console.error("Notifications loading states test failed:", error);
       await page.screenshot({
         path: "notifications-loading-states-failure.png",
         fullPage: true,
@@ -209,9 +195,7 @@ test.describe("Notifications Page Tests", () => {
       await notificationsPage.verifyPageTitle();
       await notificationsPage.verifyCreateButtonText();
 
-      console.log("Page header and create button verified successfully");
     } catch (error) {
-      console.error("Page header test failed:", error);
       await page.screenshot({
         path: "notifications-header-failure.png",
         fullPage: true,
@@ -244,9 +228,7 @@ test.describe("Notifications Page Tests", () => {
 
   //     const isNotificationsActive =
   //       await sidebarPage.isNotificacionesLinkActive();
-  //     console.log("Notifications link active:", isNotificationsActive);
   //   } catch (error) {
-  //     console.error("Sidebar notifications navigation test failed:", error);
   //     await page.screenshot({
   //       path: "sidebar-notifications-navigation-failure.png",
   //       fullPage: true,
@@ -273,17 +255,14 @@ test.describe("Notifications Page Tests", () => {
       const errorMessage = await notificationsPage.getErrorMessage();
 
       if (hasError) {
-        console.log("Error found on notifications page:", errorMessage);
 
         await page.screenshot({
           path: "notifications-error-state.png",
           fullPage: true,
         });
       } else {
-        console.log("No errors found on notifications page");
       }
     } catch (error) {
-      console.error("Notifications error handling test failed:", error);
       await page.screenshot({
         path: "notifications-error-handling-failure.png",
         fullPage: true,
@@ -308,9 +287,7 @@ test.describe("Notifications Page Tests", () => {
       await notificationsPage.verifyNotificationsContainerIsVisible();
 
       const pageTitle = await page.title();
-      console.log("Page title:", pageTitle);
     } catch (error) {
-      console.error("Notifications accessibility test failed:", error);
       await page.screenshot({
         path: "notifications-accessibility-failure.png",
         fullPage: true,
@@ -345,13 +322,10 @@ test.describe("Notifications Page Edge Cases", () => {
       const currentUrl = await page.url();
 
       if (currentUrl.includes("/login") || currentUrl.includes("auth")) {
-        console.log("Correctly redirected to login page");
       } else if (currentUrl.includes("/notificaciones")) {
-        console.log("Successfully accessed notifications page directly");
         await notificationsPage.verifyPageLoaded();
       }
     } catch (error) {
-      console.log("Direct navigation test completed with expected behavior");
     }
   });
 
@@ -379,9 +353,7 @@ test.describe("Notifications Page Edge Cases", () => {
   //     await page.reload();
   //     await notificationsPage.waitForNotificationsLoad();
 
-  //     console.log("Responsive behavior test completed successfully");
   //   } catch (error) {
-  //     console.error("Notifications responsive test failed:", error);
   //     await page.screenshot({
   //       path: "notifications-responsive-failure.png",
   //       fullPage: true,
@@ -407,11 +379,9 @@ test.describe("Notifications Page Edge Cases", () => {
       const navigationEndTime = Date.now();
 
       const loadTime = navigationEndTime - navigationStartTime;
-      console.log(`Notifications page load time: ${loadTime}ms`);
 
       expect(loadTime).toBeLessThan(10000);
     } catch (error) {
-      console.error("Notifications performance test failed:", error);
       throw error;
     }
   });
@@ -457,9 +427,7 @@ test.describe("Notifications Page Integration Tests", () => {
       const templatesUrl = await page.url();
       expect(templatesUrl).toContain("/plantillas");
 
-      console.log("Navigation between pages completed successfully");
     } catch (error) {
-      console.error("Notifications integration navigation test failed:", error);
       await page.screenshot({
         path: "notifications-integration-navigation-failure.png",
         fullPage: true,
@@ -490,10 +458,7 @@ test.describe("Notifications Page Integration Tests", () => {
 
       const finalState = await notificationsPage.getPageState();
 
-      console.log("Initial state:", initialState);
-      console.log("Final state:", finalState);
     } catch (error) {
-      console.error("Notifications state persistence test failed:", error);
       throw error;
     }
   });
@@ -519,7 +484,6 @@ test.describe("Notifications Page Integration Tests", () => {
         .catch(() => false);
 
       if (dialogVisible) {
-        console.log("Create notification dialog opened successfully");
         const closeButton = page.locator('button[mat-dialog-close]');
         if (await closeButton.isVisible().catch(() => false)) {
           await closeButton.click();
@@ -527,10 +491,8 @@ test.describe("Notifications Page Integration Tests", () => {
           await page.keyboard.press("Escape");
         }
       } else {
-        console.log("Create notification button clicked (dialog may open)");
       }
     } catch (error) {
-      console.error("Create notification button test failed:", error);
       await page.screenshot({
         path: "notifications-create-button-failure.png",
         fullPage: true,

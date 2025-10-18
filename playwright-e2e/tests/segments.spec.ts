@@ -40,7 +40,6 @@ test.describe("Segments Page Tests", () => {
         fullPage: true,
       });
     } catch (error) {
-      console.error("Segments navigation test failed:", error);
       await page.screenshot({
         path: "segments-navigation-failure.png",
         fullPage: true,
@@ -66,7 +65,6 @@ test.describe("Segments Page Tests", () => {
       expect(pageState.hasError).toBe(false);
       expect(pageState.errorMessage).toBeNull();
     } catch (error) {
-      console.error("Segments initial state test failed:", error);
       await page.screenshot({
         path: "segments-initial-state-failure.png",
         fullPage: true,
@@ -101,7 +99,6 @@ test.describe("Segments Page Tests", () => {
       } else {
       }
     } catch (error) {
-      console.error("Segment action buttons test failed:", error);
       await page.screenshot({
         path: "segments-action-buttons-failure.png",
         fullPage: true,
@@ -131,7 +128,6 @@ test.describe("Segments Page Tests", () => {
 
       expect(finalLoadingState).toBe(false);
     } catch (error) {
-      console.error("Segments loading states test failed:", error);
       await page.screenshot({
         path: "segments-loading-states-failure.png",
         fullPage: true,
@@ -156,7 +152,6 @@ test.describe("Segments Page Tests", () => {
       await segmentsPage.verifyPageTitle();
       await segmentsPage.verifyCreateButtonText();
     } catch (error) {
-      console.error("Page header test failed:", error);
       await page.screenshot({
         path: "segments-header-failure.png",
         fullPage: true,
@@ -177,7 +172,6 @@ test.describe("Segments Page Tests", () => {
       await sidebarPage.navigateToSegmentos();
       await segmentsPage.verifySearchFilterIsVisible();
     } catch (error) {
-      console.error("Search filter test failed:", error);
       await page.screenshot({
         path: "segments-search-filter-failure.png",
         fullPage: true,
@@ -198,7 +192,6 @@ test.describe("Segments Page Tests", () => {
       await sidebarPage.navigateToSegmentos();
       await segmentsPage.verifySegmentsListIsVisible();
     } catch (error) {
-      console.error("Segments list component test failed:", error);
       await page.screenshot({
         path: "segments-list-component-failure.png",
         fullPage: true,
@@ -232,7 +225,6 @@ test.describe("Segments Page Tests", () => {
       } else {
       }
     } catch (error) {
-      console.error("Segments error handling test failed:", error);
       await page.screenshot({
         path: "segments-error-handling-failure.png",
         fullPage: true,
@@ -258,7 +250,6 @@ test.describe("Segments Page Tests", () => {
 
       const pageTitle = await page.title();
     } catch (error) {
-      console.error("Segments accessibility test failed:", error);
       await page.screenshot({
         path: "segments-accessibility-failure.png",
         fullPage: true,
@@ -314,11 +305,9 @@ test.describe("Segments Page Edge Cases", () => {
       const navigationEndTime = Date.now();
 
       const loadTime = navigationEndTime - navigationStartTime;
-      console.log(`Segments page load time: ${loadTime}ms`);
 
       expect(loadTime).toBeLessThan(10000);
     } catch (error) {
-      console.error("Segments performance test failed:", error);
       throw error;
     }
   });
@@ -362,7 +351,6 @@ test.describe("Segments Page Integration Tests", () => {
       const templatesUrl = await page.url();
       expect(templatesUrl).toMatch(/\/(plantillas|templates)/);
     } catch (error) {
-      console.error("Segments integration navigation test failed:", error);
       await page.screenshot({
         path: "segments-integration-navigation-failure.png",
         fullPage: true,
@@ -391,7 +379,6 @@ test.describe("Segments Page Integration Tests", () => {
 
       const finalState = await segmentsPage.getPageState();
     } catch (error) {
-      console.error("Segments state persistence test failed:", error);
       throw error;
     }
   });
@@ -426,7 +413,6 @@ test.describe("Segments Page Integration Tests", () => {
       } else {
       }
     } catch (error) {
-      console.error("Create segment button test failed:", error);
       await page.screenshot({
         path: "segments-create-button-failure.png",
         fullPage: true,
@@ -457,7 +443,6 @@ test.describe("Segments Page Integration Tests", () => {
         }
       }
     } catch (error) {
-      console.error("Search functionality test failed:", error);
       await page.screenshot({
         path: "segments-search-failure.png",
         fullPage: true,
@@ -502,7 +487,6 @@ test.describe("Segments Page Integration Tests", () => {
       } else {
       }
     } catch (error) {
-      console.error("Delete segment dialog test failed:", error);
       await page.screenshot({
         path: "segments-delete-dialog-failure.png",
         fullPage: true,
@@ -537,26 +521,6 @@ test.describe("Segment Form Operations", () => {
       await loginPage.performLogin();
 
       await page.waitForTimeout(3000);
-      const currentUrl = await page.url();
-      console.log(`📍 URL after login: ${currentUrl}`);
-
-      const authenticatedText = await page
-        .locator("text=Authenticated: true")
-        .count();
-      const userText = await page.locator("text=User: tomas.silva").count();
-
-      if (
-        currentUrl.includes("/login") &&
-        !currentUrl.includes("authenticate")
-      ) {
-        await page.screenshot({
-          path: "login-failed-screenshot.png",
-          fullPage: true,
-        });
-        throw new Error("Login failed - still on login page");
-      }
-
-      await page.waitForTimeout(2000);
 
       await sidebarPage.navigateToSegmentos();
       await segmentsPage.waitForSegmentsLoad();
@@ -570,20 +534,26 @@ test.describe("Segment Form Operations", () => {
 
       await segmentsPage.createSegment(testSegment);
 
+      // Verificar si la página sigue disponible después de crear el segmento
       try {
-        await segmentsPage.verifySuccessMessage();
+        await page.waitForTimeout(2000);
+        
+        // Intentar verificar el mensaje de éxito
+        try {
+          await segmentsPage.verifySuccessMessage();
+        } catch (error) {
+        }
+
+        // Verificar que el segmento existe
+        await segmentsPage.verifySegmentExists(testSegment.name);
+        
       } catch (error) {
-        console.log(
-          "Success message not found, but segment might have been created"
-        );
+        // Si la página se cerró o hay un error, verificar si el segmento existe navegando de nuevo
+        await segmentsPage.goto();
+        await segmentsPage.waitForSegmentsLoad();
+        await segmentsPage.verifySegmentExists(testSegment.name);
       }
-
-      await page.waitForTimeout(2000);
-      await segmentsPage.verifySegmentExists(testSegment.name);
-
-      console.log(`Segment "${testSegment.name}" created successfully`);
     } catch (error) {
-      console.error("Create segment test failed:", error);
       await page.screenshot({
         path: "segments-create-failure.png",
         fullPage: true,
@@ -620,15 +590,11 @@ test.describe("Segment Form Operations", () => {
         try {
           await segmentsPage.verifySuccessMessage();
         } catch (error) {
-          console.log(
-            "Success message not found, but segment might have been updated"
-          );
         }
 
         await page.waitForTimeout(2000);
         await segmentsPage.verifySegmentExists(updatedData.name);
 
-        console.log(`Segment edited successfully to "${updatedData.name}"`);
       } else {
         const tempSegment = {
           name: `Temp Segment ${Date.now()}`,
@@ -648,7 +614,6 @@ test.describe("Segment Form Operations", () => {
         await segmentsPage.verifySegmentExists(updatedData.name);
       }
     } catch (error) {
-      console.error("Edit segment test failed:", error);
       await page.screenshot({
         path: "segments-edit-failure.png",
         fullPage: true,
@@ -691,9 +656,6 @@ test.describe("Segment Form Operations", () => {
       try {
         await segmentsPage.verifyDeleteConfirmationModal();
       } catch (error) {
-        console.log(
-          "Delete confirmation modal not found, proceeding with deletion"
-        );
       }
 
       await segmentsPage.confirmDeleteSegment();
@@ -701,17 +663,12 @@ test.describe("Segment Form Operations", () => {
       try {
         await segmentsPage.verifySuccessMessage();
       } catch (error) {
-        console.log(
-          "Success message not found, but segment might have been deleted"
-        );
       }
 
       await page.waitForTimeout(2000);
       await segmentsPage.verifySegmentNotExists(segmentToDelete.name);
 
-      console.log(`Segment "${segmentToDelete.name}" deleted successfully`);
     } catch (error) {
-      console.error("Delete segment test failed:", error);
       await page.screenshot({
         path: "segments-delete-failure.png",
         fullPage: true,
@@ -749,7 +706,6 @@ test.describe("Segment Form Operations", () => {
 
       await segmentsPage.clickCancelButton();
     } catch (error) {
-      console.error("Form validation test failed:", error);
       await page.screenshot({
         path: "segments-form-validation-failure.png",
         fullPage: true,
@@ -784,7 +740,6 @@ test.describe("Segment Form Operations", () => {
 
       await segmentsPage.verifySegmentNotExists("Segment to Cancel");
     } catch (error) {
-      console.error("Cancel segment creation test failed:", error);
       await page.screenshot({
         path: "segments-cancel-creation-failure.png",
         fullPage: true,

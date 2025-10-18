@@ -298,7 +298,6 @@ export class SegmentsPage extends BasePage {
     try {
       await this.verifyInitialState();
     } catch (error) {
-      console.warn("Segments page might not be accessible:", error);
       throw new Error(
         "Segments page is not accessible - route might be commented out"
       );
@@ -403,9 +402,7 @@ export class SegmentsPage extends BasePage {
     channel?: string;
     criteria?: string;
   }): Promise<void> {
-    console.log("📝 Filling segment form...");
 
-    console.log("🔤 Filling name field...");
     const nameSelectors = [
       'input[name="name"]',
       'input[placeholder*="nombre"]',
@@ -425,20 +422,16 @@ export class SegmentsPage extends BasePage {
 
     if (nameInput) {
       await nameInput.fill(segmentData.name);
-      console.log(`✅ Name filled: ${segmentData.name}`);
     } else {
-      console.log("⚠️ Name field not found, trying generic input...");
       const genericInput = this.page.locator('input[type="text"]').first();
       if ((await genericInput.count()) > 0) {
         await genericInput.fill(segmentData.name);
-        console.log(`✅ Name filled in generic input: ${segmentData.name}`);
       } else {
         throw new Error("Could not find name input field");
       }
     }
 
     if (segmentData.description) {
-      console.log("📄 Filling description field...");
       const descriptionSelectors = [
         'textarea[name="description"]',
         'input[name="description"]',
@@ -457,14 +450,11 @@ export class SegmentsPage extends BasePage {
 
       if (descriptionInput) {
         await descriptionInput.fill(segmentData.description);
-        console.log(`✅ Description filled: ${segmentData.description}`);
       } else {
-        console.log("⚠️ Description field not found, skipping...");
       }
     }
 
     if (segmentData.channel) {
-      console.log("📺 Looking for channel field...");
       const channelSelectors = [
         'select[name="channel"]',
         'mat-select[name="channel"]',
@@ -492,26 +482,19 @@ export class SegmentsPage extends BasePage {
             .first();
           if ((await option.count()) > 0) {
             await option.click();
-            console.log(`✅ Channel selected: ${segmentData.channel}`);
           } else {
-            console.log(
-              `⚠️ Channel option "${segmentData.channel}" not found, selecting first available option`
-            );
             const firstOption = this.page.locator("mat-option, option").first();
             if ((await firstOption.count()) > 0) {
               await firstOption.click();
             }
           }
         } catch (error) {
-          console.log(`⚠️ Could not select channel: ${error.message}`);
         }
       } else {
-        console.log("⚠️ Channel field not found, skipping...");
       }
     }
 
     if (segmentData.criteria) {
-      console.log("🎯 Filling criteria field...");
       const criteriaSelectors = [
         'textarea[name="criteria"]',
         'input[name="criteria"]',
@@ -530,13 +513,10 @@ export class SegmentsPage extends BasePage {
 
       if (criteriaInput) {
         await criteriaInput.fill(segmentData.criteria);
-        console.log(`✅ Criteria filled: ${segmentData.criteria}`);
       } else {
-        console.log("⚠️ Criteria field not found, skipping...");
       }
     }
 
-    console.log("🏛️ Selecting a department...");
     try {
       const departmentSelectors = [
         'mat-select[role="combobox"]:has-text("Seleccione departamentos")',
@@ -550,87 +530,56 @@ export class SegmentsPage extends BasePage {
         const element = this.page.locator(selector).first();
         if ((await element.count()) > 0) {
           departmentSelect = element;
-          console.log(`✅ Found department selector: ${selector}`);
           break;
         }
       }
 
       if (departmentSelect) {
         await departmentSelect.click();
-        console.log("✅ Department mat-select clicked");
         await this.page.waitForTimeout(1500);
 
         const options = this.page.locator("mat-option");
         const optionCount = await options.count();
-        console.log(`📋 Found ${optionCount} department options`);
 
         if (optionCount > 0) {
           const firstOption = options.first();
           await firstOption.click();
-          console.log("✅ Single department option selected");
 
           await this.page.waitForTimeout(500);
 
           const selectedText = await departmentSelect.textContent();
-          console.log(`📋 Selected department: ${selectedText}`);
         } else {
-          console.log("⚠️ No mat-option elements found");
         }
       } else {
-        console.log("⚠️ Department mat-select not found");
       }
     } catch (error) {
-      console.log(`⚠️ Could not select department: ${error.message}`);
     }
 
-    console.log("✅ Form filling completed");
   }
 
   /**
    * Hacer clic en el botón de guardar del formulario
    */
   async clickSaveButton(): Promise<void> {
-    console.log("🔘 Looking for save/create button...");
-
-    const buttonSelector =
-      'button.bg-black.text-white:has(span.align-middle:text("Crear"))';
-
-    let saveButton = null;
-    const element = this.page.locator(buttonSelector).first();
-    if ((await element.count()) > 0) {
-      const isVisible = await element.isVisible();
-      const isEnabled = await element.isEnabled();
-      if (isVisible && isEnabled) {
-        saveButton = element;
-      }
+    // Buscar el botón específico del formulario (no el de la página principal)
+    // Usamos el formulario como contexto para evitar ambigüedad
+    const form = this.page.locator('app-segment-form');
+    const saveButton = form.locator('app-button-create[color="black"] button[type="button"]:has-text("Crear")');
+    
+    // Esperar a que el botón esté visible y habilitado
+    await this.waitForElement(saveButton);
+    
+    // Verificar que el botón no esté deshabilitado
+    const isDisabled = await saveButton.getAttribute('disabled');
+    if (isDisabled) {
+      throw new Error('Save button is disabled');
     }
-
-    if (saveButton) {
-      try {
-        await saveButton.click();
-        console.log("✅ Save button clicked");
-      } catch (error) {
-        console.log("⚠️ Normal click failed, trying force click...");
-
-        await saveButton.click({ force: true });
-        console.log("✅ Save button clicked with force");
-      }
-
-      console.log("⏳ Waiting for modal to close...");
-      try {
-        await this.page
-          .locator('mat-dialog, .modal, [role="dialog"]')
-          .waitFor({ state: "hidden", timeout: 10000 });
-        console.log("✅ Modal closed successfully");
-      } catch (error) {
-        console.log("⚠️ Modal might still be open, but continuing...");
-      }
-
-      await this.page.waitForLoadState("networkidle");
-      await this.page.waitForTimeout(3000);
-    } else {
-      throw new Error("Could not find save/create button");
-    }
+    
+    // Hacer clic en el botón
+    await saveButton.click();
+    
+    // Pequeña pausa para que se procese el clic
+    await this.page.waitForTimeout(1000);
   }
 
   /**
@@ -702,7 +651,19 @@ export class SegmentsPage extends BasePage {
     const centerX = Math.floor(viewport.width / 2);
     const centerY = Math.floor(viewport.height / 2);
     await this.page.mouse.click(centerX, centerY);
+    
+    // Hacer clic en guardar y esperar a que se complete la navegación
     await this.clickSaveButton();
+    
+    // Esperar a que se complete la navegación después de guardar
+    try {
+      await Promise.race([
+        this.page.waitForNavigation({ timeout: 10000 }),
+        this.page.waitForLoadState('networkidle', { timeout: 10000 }),
+        this.page.waitForTimeout(5000)
+      ]);
+    } catch (error) {
+    }
   }
 
   /**

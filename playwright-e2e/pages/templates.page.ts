@@ -225,7 +225,6 @@ export class TemplatesPage extends BasePage {
     try {
       await this.verifyInitialState();
     } catch (error) {
-      console.warn("Templates page might not be accessible:", error);
       throw new Error(
         "Templates page is not accessible - route might be commented out"
       );
