@@ -1,10 +1,6 @@
 import { Page, Locator } from "@playwright/test";
 import { BasePage } from "./base.page";
 import { TEST_CONFIG } from "../config/test.config";
-
-/**
- * Templates page object following Page Object Model pattern
- */
 export class TemplatesPage extends BasePage {
   private readonly templatesGridSelector: Locator;
   private readonly templateCardsSelector: Locator;
@@ -15,10 +11,8 @@ export class TemplatesPage extends BasePage {
   private readonly editButtonSelector: Locator;
   private readonly copyButtonSelector: Locator;
   private readonly deleteButtonSelector: Locator;
-
   constructor(page: Page) {
     super(page);
-
     this.templatesGridSelector = page.locator("div.grid").first();
     this.templateCardsSelector = page.locator("app-card-template");
     this.loadingMessageSelector = page.getByText("Cargando templates...");
@@ -26,7 +20,6 @@ export class TemplatesPage extends BasePage {
       "No hay templates disponibles"
     );
     this.errorMessageSelector = page.locator(".bg-red-100");
-
     this.viewButtonSelector = page.locator(
       'app-icon-button[icon="visibility"]'
     );
@@ -36,14 +29,12 @@ export class TemplatesPage extends BasePage {
     );
     this.deleteButtonSelector = page.locator('app-icon-button[icon="delete"]');
   }
-
   /**
    * Verificar que la página de templates se ha cargado correctamente
    */
   async verifyPageLoaded(): Promise<void> {
     await this.waitForElement(this.templatesGridSelector);
   }
-
   /**
    * Navegar a la página de templates
    */
@@ -51,7 +42,6 @@ export class TemplatesPage extends BasePage {
     await super.goto("/plantillas");
     await this.verifyPageLoaded();
   }
-
   /**
    * Verificar que la grilla de templates está visible
    */
@@ -62,35 +52,30 @@ export class TemplatesPage extends BasePage {
       throw new Error("Templates grid is not visible");
     }
   }
-
   /**
    * Obtener el número de tarjetas de template visibles
    */
   async getTemplatesCount(): Promise<number> {
     return await this.templateCardsSelector.count();
   }
-
   /**
    * Verificar si hay templates cargando
    */
   async isLoading(): Promise<boolean> {
     return await this.isElementVisible(this.loadingMessageSelector);
   }
-
   /**
    * Verificar si no hay templates disponibles
    */
   async hasNoTemplates(): Promise<boolean> {
     return await this.isElementVisible(this.noTemplatesMessageSelector);
   }
-
   /**
    * Verificar si hay un mensaje de error
    */
   async hasError(): Promise<boolean> {
     return await this.isElementVisible(this.errorMessageSelector);
   }
-
   /**
    * Obtener el mensaje de error si existe
    */
@@ -100,7 +85,6 @@ export class TemplatesPage extends BasePage {
     }
     return null;
   }
-
   /**
    * Hacer clic en el botón de ver de un template específico
    */
@@ -109,7 +93,6 @@ export class TemplatesPage extends BasePage {
     await viewButtons.nth(index).click();
     await this.page.waitForLoadState("networkidle");
   }
-
   /**
    * Hacer clic en el botón de editar de un template específico
    */
@@ -118,7 +101,6 @@ export class TemplatesPage extends BasePage {
     await editButtons.nth(index).click();
     await this.page.waitForLoadState("networkidle");
   }
-
   /**
    * Hacer clic en el botón de copiar de un template específico
    */
@@ -129,7 +111,6 @@ export class TemplatesPage extends BasePage {
     await copyButtons.nth(index).click();
     await this.page.waitForLoadState("networkidle");
   }
-
   /**
    * Hacer clic en el botón de eliminar de un template específico
    */
@@ -138,7 +119,6 @@ export class TemplatesPage extends BasePage {
     await deleteButtons.nth(index).click();
     await this.page.waitForLoadState("networkidle");
   }
-
   /**
    * Obtener información de un template específico
    */
@@ -149,7 +129,6 @@ export class TemplatesPage extends BasePage {
     lastUsed: string | null;
   }> {
     const templateCard = this.templateCardsSelector.nth(index);
-
     const title = await templateCard.locator("[title]").getAttribute("title");
     const channel = await templateCard
       .locator("[channel]")
@@ -158,16 +137,13 @@ export class TemplatesPage extends BasePage {
     const lastUsed = await templateCard
       .locator("[lastUsed]")
       .getAttribute("lastUsed");
-
     return { title, channel, users, lastUsed };
   }
-
   /**
    * Verificar que todos los botones de acción están presentes en un template
    */
   async verifyTemplateActionButtons(index: number = 0): Promise<void> {
     const templateCard = this.templateCardsSelector.nth(index);
-
     const viewButton = templateCard.locator(
       'app-icon-button[icon="visibility"]'
     );
@@ -176,17 +152,14 @@ export class TemplatesPage extends BasePage {
       'app-icon-button[icon="content_copy"]'
     );
     const deleteButton = templateCard.locator('app-icon-button[icon="delete"]');
-
     const viewVisible = await this.isElementVisible(viewButton);
     const editVisible = await this.isElementVisible(editButton);
     const copyVisible = await this.isElementVisible(copyButton);
     const deleteVisible = await this.isElementVisible(deleteButton);
-
     if (!viewVisible || !editVisible || !copyVisible || !deleteVisible) {
       throw new Error("Not all action buttons are visible in template card");
     }
   }
-
   /**
    * Esperar a que los templates se carguen completamente
    */
@@ -201,23 +174,19 @@ export class TemplatesPage extends BasePage {
       },
       { timeout: TEST_CONFIG.TIMEOUTS.LONG }
     );
-
     await this.page.waitForLoadState("networkidle");
   }
-
   /**
    * Verificar que la página de templates está en estado inicial
    */
   async verifyInitialState(): Promise<void> {
     await this.verifyPageLoaded();
     await this.verifyTemplatesGridIsVisible();
-
     if (await this.hasError()) {
       const errorMsg = await this.getErrorMessage();
       throw new Error(`Templates page has error: ${errorMsg}`);
     }
   }
-
   /**
    * Verificar que la página de templates es accesible
    */
@@ -230,7 +199,6 @@ export class TemplatesPage extends BasePage {
       );
     }
   }
-
   /**
    * Obtener el estado actual de la página de templates
    */

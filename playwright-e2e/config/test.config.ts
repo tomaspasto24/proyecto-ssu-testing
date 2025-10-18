@@ -1,19 +1,11 @@
-/**
- * Test configuration constants
- */
 export const TEST_CONFIG = {
-  // Base URL for the application
   BASE_URL: 'http://localhost:4200',
-  
-  // Timeouts (in milliseconds)
   TIMEOUTS: {
     SHORT: 5000,
     MEDIUM: 10000,
     LONG: 30000,
     VERY_LONG: 60000
   },
-  
-  // Test data
   TEST_DATA: {
     VALID_USER: {
       username: 'tomas.silva',
@@ -24,8 +16,6 @@ export const TEST_CONFIG = {
       password: 'wrongpassword'
     }
   },
-  
-  // Application routes
   ROUTES: {
     LOGIN: '/',
     SEGMENTS: '/segmentos',
@@ -33,8 +23,6 @@ export const TEST_CONFIG = {
     TEMPLATES: '/plantillas',
     DASHBOARD: '/segmentos' // Using segments as dashboard for now
   },
-  
-  // Browser settings
   BROWSER: {
     HEADLESS: process.env.CI === 'true' || process.env.HEADLESS === 'true',
     VIEWPORT: {
