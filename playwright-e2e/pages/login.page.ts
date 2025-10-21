@@ -21,9 +21,6 @@ export class LoginPage extends BasePage {
     this.hiddenInputSelector = page.locator('#id-hidden-input');
     this.errorMessageSelector = page.locator('.alert-error, .kc-feedback-text, .error');
   }
-  /**
-   * Verificar que la página de login se ha cargado correctamente
-   */
   async verifyPageLoaded(): Promise<void> {
     await this.page.waitForLoadState('networkidle');
     const currentUrl = await this.getCurrentUrl();
@@ -45,16 +42,10 @@ export class LoginPage extends BasePage {
     await this.waitForElement(this.passwordInputSelector, TEST_CONFIG.TIMEOUTS.MEDIUM);
     await this.waitForElement(this.loginButtonSelector, TEST_CONFIG.TIMEOUTS.MEDIUM);
   }
-  /**
-   * Navegar a la página de login
-   */
   async goto(): Promise<void> {
     await super.goto(TEST_CONFIG.ROUTES.LOGIN);
     await this.verifyPageLoaded();
   }
-  /**
-   * Verificar que la página de login se ha cargado (versión flexible)
-   */
   async verifyPageLoadedFlexible(): Promise<void> {
     await this.page.waitForLoadState('networkidle');
     const currentUrl = await this.getCurrentUrl();
@@ -73,9 +64,6 @@ export class LoginPage extends BasePage {
     if (await loginForm.count() > 0) {
     }
   }
-  /**
-   * Diagnosticar qué elementos están disponibles en la página
-   */
   async diagnosePageElements(): Promise<void> {
     const currentUrl = await this.getCurrentUrl();
     const pageTitle = await this.getTitle();
@@ -110,9 +98,6 @@ export class LoginPage extends BasePage {
       const exists = await element.count() > 0;
     }
   }
-  /**
-   * Verificar que el formulario de login está presente
-   */
   async verifyLoginForm(): Promise<void> {
     const formVisible = await this.isElementVisible(this.loginFormSelector);
     if (!formVisible) {
@@ -123,9 +108,6 @@ export class LoginPage extends BasePage {
       throw new Error(`Expected form to have 'ssu-form' class, but got: ${formClass}`);
     }
   }
-  /**
-   * Verificar que las etiquetas están correctas
-   */
   async verifyLabels(): Promise<void> {
     const usernameLabel = await this.usernameLabelSelector.textContent();
     const passwordLabel = await this.passwordLabelSelector.textContent();
@@ -136,91 +118,52 @@ export class LoginPage extends BasePage {
       throw new Error(`Expected password label to contain 'Contraseña', but got: ${passwordLabel}`);
     }
   }
-  /**
-   * Llenar el campo de username
-   */
   async fillUsername(username: string): Promise<void> {
     await this.usernameInputSelector.fill(username);
   }
-  /**
-   * Llenar el campo de password
-   */
   async fillPassword(password: string): Promise<void> {
     await this.passwordInputSelector.fill(password);
   }
-  /**
-   * Obtener el valor del campo username
-   */
   async getUsernameValue(): Promise<string> {
     return await this.usernameInputSelector.inputValue();
   }
-  /**
-   * Verificar si el campo username está vacío
-   */
   async isUsernameEmpty(): Promise<boolean> {
     const value = await this.getUsernameValue();
     return value === '';
   }
-  /**
-   * Verificar si el campo password está vacío
-   */
   async isPasswordEmpty(): Promise<boolean> {
     const value = await this.passwordInputSelector.inputValue();
     return value === '';
   }
-  /**
-   * Hacer clic en el botón de Login
-   */
   async clickLogin(): Promise<void> {
     await this.loginButtonSelector.click();
     await this.page.waitForLoadState('networkidle');
   }
-  /**
-   * Verificar que el botón de login tiene el texto correcto
-   */
   async verifyLoginButtonText(): Promise<void> {
     const buttonText = await this.loginButtonSelector.textContent();
     if (!buttonText?.includes('Iniciar sesión')) {
       throw new Error(`Expected button text to contain 'Iniciar sesión', but got: ${buttonText}`);
     }
   }
-  /**
-   * Verificar si hay un mensaje de error visible
-   */
   async hasErrorMessage(): Promise<boolean> {
     return await this.isElementVisible(this.errorMessageSelector);
   }
-  /**
-   * Obtener el mensaje de error si existe
-   */
   async getErrorMessage(): Promise<string | null> {
     if (await this.hasErrorMessage()) {
       return await this.errorMessageSelector.textContent();
     }
     return null;
   }
-  /**
-   * Limpiar el campo username
-   */
   async clearUsername(): Promise<void> {
     await this.usernameInputSelector.clear();
   }
-  /**
-   * Limpiar el campo password
-   */
   async clearPassword(): Promise<void> {
     await this.passwordInputSelector.clear();
   }
-  /**
-   * Limpiar todos los campos del formulario
-   */
   async clearForm(): Promise<void> {
     await this.clearUsername();
     await this.clearPassword();
   }
-  /**
-   * Verificar que el formulario está en estado inicial (campos vacíos)
-   */
   async verifyFormInitialState(): Promise<void> {
     const usernameEmpty = await this.isUsernameEmpty();
     const passwordEmpty = await this.isPasswordEmpty();
@@ -231,9 +174,6 @@ export class LoginPage extends BasePage {
       throw new Error('Password field should be empty in initial state');
     }
   }
-  /**
-   * Realizar el proceso completo de login con credenciales
-   */
   async performLogin(username: string = TEST_CONFIG.TEST_DATA.VALID_USER.username, 
                      password: string = TEST_CONFIG.TEST_DATA.VALID_USER.password): Promise<void> {
     await this.verifyPageLoaded();
@@ -242,9 +182,6 @@ export class LoginPage extends BasePage {
     await this.clickLogin();
     await this.page.waitForTimeout(3000);
   }
-  /**
-   * Realizar login con credenciales inválidas para probar manejo de errores
-   */
   async performInvalidLogin(username: string = TEST_CONFIG.TEST_DATA.INVALID_USER.username,
                            password: string = TEST_CONFIG.TEST_DATA.INVALID_USER.password): Promise<void> {
     await this.verifyPageLoaded();
@@ -253,24 +190,15 @@ export class LoginPage extends BasePage {
     await this.clickLogin();
     await this.page.waitForTimeout(2000);
   }
-  /**
-   * Verificar que todos los elementos del formulario están presentes y correctos
-   */
   async verifyFormElements(): Promise<void> {
     await this.verifyLoginForm();
     await this.verifyLabels();
     await this.verifyLoginButtonText();
   }
-  /**
-   * Esperar a que se complete la navegación después del login
-   */
   async waitForLoginNavigation(timeout: number = TEST_CONFIG.TIMEOUTS.LONG): Promise<void> {
     await this.page.waitForURL('**', { timeout });
     await this.page.waitForLoadState('networkidle');
   }
-  /**
-   * Verificar si el login fue exitoso basándose en la URL actual
-   */
   async isLoginSuccessful(): Promise<boolean> {
     const currentUrl = await this.getCurrentUrl();
     return !currentUrl.includes('/login') && !currentUrl.includes('authenticate');

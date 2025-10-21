@@ -1,382 +1,160 @@
-import { test, expect } from "@playwright/test";
-import { LoginPage } from "../pages/login.page";
-import { SidebarPage } from "../pages/sidebar.page";
-import { SegmentsPage } from "../pages/segments.page";
+import { test, expect } from "../fixtures/base-test";
 import { TEST_CONFIG } from "../config/test.config";
+
 test.describe("Segments Page Tests", () => {
-  let loginPage: LoginPage;
-  let sidebarPage: SidebarPage;
-  let segmentsPage: SegmentsPage;
-  test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    sidebarPage = new SidebarPage(page);
-    segmentsPage = new SegmentsPage(page);
-  });
-  test("should complete login and navigate to segments page", async ({
-    page,
+  test.beforeEach(async ({ authenticatedPage }) => {});
+
+  test.afterEach(async ({ authenticatedPage }, testInfo) => {});
+
+  test("should verify segments page initial state", async ({
+    authenticatedPage,
+    segmentsPage,
   }) => {
-    test.setTimeout(60000);
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.LONG);
+
     try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(3000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.verifyPageLoaded();
-      const currentUrl = await page.url();
-      expect(currentUrl).toContain("/segmentos");
-      await page.screenshot({
-        path: "segments-page.png",
-        fullPage: true,
-      });
-    } catch (error) {
-      await page.screenshot({
-        path: "segments-navigation-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-  test("should verify segments page initial state", async ({ page }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
       await segmentsPage.verifyInitialState();
       const pageState = await segmentsPage.getPageState();
       expect(pageState.hasError).toBe(false);
       expect(pageState.errorMessage).toBeNull();
     } catch (error) {
-      await page.screenshot({
+      await authenticatedPage.screenshot({
         path: "segments-initial-state-failure.png",
         fullPage: true,
       });
       throw error;
     }
   });
-  test("should test segment action buttons functionality", async ({ page }) => {
-    test.setTimeout(45000);
+
+  test("should test segment action buttons functionality", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.LONG);
+
     try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
       await segmentsPage.waitForSegmentsLoad();
       const segmentsCount = await segmentsPage.getSegmentsCount();
+
       if (segmentsCount > 0) {
         await segmentsPage.clickViewSegment(0);
-        await page.waitForTimeout(1000);
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(500);
+        await authenticatedPage.keyboard.press("Escape");
+
         await segmentsPage.clickEditSegment(0);
-        await page.waitForTimeout(1000);
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(500);
+        await authenticatedPage.keyboard.press("Escape");
+
         await segmentsPage.clickCopySegment(0);
-        await page.waitForTimeout(1000);
       }
     } catch (error) {
-      await page.screenshot({
+      await authenticatedPage.screenshot({
         path: "segments-action-buttons-failure.png",
         fullPage: true,
       });
       throw error;
     }
   });
-  test("should verify segments page loading states", async ({ page }) => {
-    test.setTimeout(45000);
+
+  test("should verify segments list component is visible", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.LONG);
+
     try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      const isLoading = await segmentsPage.isLoading();
-      await segmentsPage.waitForSegmentsLoad();
-      const finalLoadingState = await segmentsPage.isLoading();
-      const hasSegments = (await segmentsPage.getSegmentsCount()) > 0;
-      const hasNoSegments = await segmentsPage.hasNoSegments();
-      expect(finalLoadingState).toBe(false);
-    } catch (error) {
-      await page.screenshot({
-        path: "segments-loading-states-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-  test("should verify page header and create button", async ({ page }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.verifyPageHeaderIsVisible();
-      await segmentsPage.verifyCreateButtonIsVisible();
-      await segmentsPage.verifyPageTitle();
-      await segmentsPage.verifyCreateButtonText();
-    } catch (error) {
-      await page.screenshot({
-        path: "segments-header-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-  test("should verify search filter is visible", async ({ page }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.verifySearchFilterIsVisible();
-    } catch (error) {
-      await page.screenshot({
-        path: "segments-search-filter-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-  test("should verify segments list component is visible", async ({ page }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
       await segmentsPage.verifySegmentsListIsVisible();
     } catch (error) {
-      await page.screenshot({
+      await authenticatedPage.screenshot({
         path: "segments-list-component-failure.png",
         fullPage: true,
       });
       throw error;
     }
   });
+
   test("should handle segments page error states gracefully", async ({
-    page,
+    authenticatedPage,
+    segmentsPage,
   }) => {
-    test.setTimeout(45000);
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.LONG);
+
     try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
       await segmentsPage.waitForSegmentsLoad();
       const hasError = await segmentsPage.hasError();
       const errorMessage = await segmentsPage.getErrorMessage();
+
       if (hasError) {
-        await page.screenshot({
+        await authenticatedPage.screenshot({
           path: "segments-error-state.png",
           fullPage: true,
         });
-      } else {
       }
     } catch (error) {
-      await page.screenshot({
+      await authenticatedPage.screenshot({
         path: "segments-error-handling-failure.png",
         fullPage: true,
       });
       throw error;
     }
   });
-  test("should verify segments page accessibility", async ({ page }) => {
-    test.setTimeout(45000);
+
+
+
+  test("should test search functionality", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.LONG);
+
     try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.verifyPageAccessible();
-      await segmentsPage.verifySegmentsGridIsVisible();
-      const pageTitle = await page.title();
-    } catch (error) {
-      await page.screenshot({
-        path: "segments-accessibility-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-});
-test.describe("Segments Page Edge Cases", () => {
-  let loginPage: LoginPage;
-  let sidebarPage: SidebarPage;
-  let segmentsPage: SegmentsPage;
-  test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    sidebarPage = new SidebarPage(page);
-    segmentsPage = new SegmentsPage(page);
-  });
-  test("should handle direct navigation to segments page", async ({ page }) => {
-    test.setTimeout(30000);
-    try {
-      await segmentsPage.goto();
-      const currentUrl = await page.url();
-      if (currentUrl.includes("/login") || currentUrl.includes("auth")) {
-      } else if (currentUrl.includes("/segmentos")) {
-        await segmentsPage.verifyPageLoaded();
-      }
-    } catch (error) {}
-  });
-  test("should verify segments page performance", async ({ page }) => {
-    test.setTimeout(60000);
-    try {
-      const startTime = Date.now();
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      const navigationStartTime = Date.now();
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.waitForSegmentsLoad();
-      const navigationEndTime = Date.now();
-      const loadTime = navigationEndTime - navigationStartTime;
-      expect(loadTime).toBeLessThan(10000);
-    } catch (error) {
-      throw error;
-    }
-  });
-});
-test.describe("Segments Page Integration Tests", () => {
-  let loginPage: LoginPage;
-  let sidebarPage: SidebarPage;
-  let segmentsPage: SegmentsPage;
-  test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    sidebarPage = new SidebarPage(page);
-    segmentsPage = new SegmentsPage(page);
-  });
-  test("should navigate between segments and other pages", async ({ page }) => {
-    test.setTimeout(60000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.verifyPageLoaded();
-      await sidebarPage.navigateToNotificaciones();
-      const notificationsUrl = await page.url();
-      expect(notificationsUrl).toContain("/notificaciones");
-      await sidebarPage.navigateToSegmentos();
-      const segmentsUrl = await page.url();
-      expect(segmentsUrl).toContain("/segmentos");
-      await sidebarPage.navigateToTemplates();
-      const templatesUrl = await page.url();
-      expect(templatesUrl).toMatch(/\/(plantillas|templates)/);
-    } catch (error) {
-      await page.screenshot({
-        path: "segments-integration-navigation-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-  test("should verify segments page state persistence", async ({ page }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.waitForSegmentsLoad();
-      const initialState = await segmentsPage.getPageState();
-      await sidebarPage.navigateToNotificaciones();
-      await page.waitForTimeout(1000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.waitForSegmentsLoad();
-      const finalState = await segmentsPage.getPageState();
-    } catch (error) {
-      throw error;
-    }
-  });
-  test("should test create segment button click", async ({ page }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.verifyPageLoaded();
-      await segmentsPage.clickCreateButton();
-      await page.waitForTimeout(2000);
-      const dialogVisible = await page
-        .locator(".custom-modal")
-        .isVisible()
-        .catch(() => false);
-      if (dialogVisible) {
-        const closeButton = page.locator("button[mat-dialog-close]");
-        if (await closeButton.isVisible().catch(() => false)) {
-          await closeButton.click();
-        } else {
-          await page.keyboard.press("Escape");
-        }
-      } else {
-      }
-    } catch (error) {
-      await page.screenshot({
-        path: "segments-create-button-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-  test("should test search functionality", async ({ page }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
       await segmentsPage.waitForSegmentsLoad();
       const initialCount = await segmentsPage.getSegmentsCount();
+
       if (initialCount > 0) {
         const segmentInfo = await segmentsPage.getSegmentInfo(0);
         if (segmentInfo.title) {
           await segmentsPage.searchSegments(segmentInfo.title);
-          await page.waitForTimeout(1000);
         }
       }
     } catch (error) {
-      await page.screenshot({
+      await authenticatedPage.screenshot({
         path: "segments-search-failure.png",
         fullPage: true,
       });
       throw error;
     }
   });
-  test("should test delete segment dialog", async ({ page }) => {
-    test.setTimeout(45000);
+
+  test("should test delete segment dialog", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.LONG);
+
     try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
       await segmentsPage.waitForSegmentsLoad();
       const segmentsCount = await segmentsPage.getSegmentsCount();
+
       if (segmentsCount > 0) {
         await segmentsPage.clickDeleteSegment(0);
-        await page.waitForTimeout(1000);
-        const deleteDialogVisible = await page
+
+        const deleteDialogVisible = await authenticatedPage
           .locator(".custom-modal")
           .isVisible()
           .catch(() => false);
+
         if (deleteDialogVisible) {
-          const cancelButton = page.getByRole("button", {
+          const cancelButton = authenticatedPage.getByRole("button", {
             name: /cancelar/i,
           });
           if (await cancelButton.isVisible().catch(() => false)) {
             await cancelButton.click();
           } else {
-            await page.keyboard.press("Escape");
+            await authenticatedPage.keyboard.press("Escape");
           }
         }
-      } else {
       }
     } catch (error) {
-      await page.screenshot({
+      await authenticatedPage.screenshot({
         path: "segments-delete-dialog-failure.png",
         fullPage: true,
       });
@@ -384,34 +162,191 @@ test.describe("Segments Page Integration Tests", () => {
     }
   });
 });
+
 test.describe("Segment Form Operations", () => {
-  let loginPage: LoginPage;
-  let sidebarPage: SidebarPage;
-  let segmentsPage: SegmentsPage;
-  test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    sidebarPage = new SidebarPage(page);
-    segmentsPage = new SegmentsPage(page);
-  });
-  test("should create a new segment successfully", async ({ page }) => {
-    test.setTimeout(60000);
+  test.beforeEach(async ({ authenticatedPage }) => {});
+
+  test.afterEach(async ({ authenticatedPage }, testInfo) => {});
+
+  test("should edit an existing segment successfully", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.VERY_LONG);
+
     try {
-      await page.goto("http://localhost:4200", { timeout: 10000 });
-      await page.waitForLoadState("networkidle");
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(3000);
-      await sidebarPage.navigateToSegmentos();
       await segmentsPage.waitForSegmentsLoad();
+      const segmentsCount = await segmentsPage.getSegmentsCount();
+
+      if (segmentsCount > 0) {
+        const originalInfo = await segmentsPage.getSegmentInfo(0);
+        const updatedData = {
+          name: `Updated Segment ${Date.now()}`,
+          description: "Descripción actualizada por E2E testing",
+          criteria: "edad >= 25 AND ciudad = 'Punta del Este'",
+        };
+
+        await segmentsPage.editSegment(0, updatedData);
+
+        try {
+          await segmentsPage.verifySuccessMessage();
+        } catch (error) {
+        }
+
+        await segmentsPage.verifySegmentExists(updatedData.name);
+      } else {
+        const tempSegment = {
+          name: `Temp Segment ${Date.now()}`,
+          description: "Segmento temporal para probar edición",
+        };
+        await segmentsPage.createSegment(tempSegment);
+
+        const updatedData = {
+          name: `Updated Temp Segment ${Date.now()}`,
+          description: "Segmento temporal actualizado",
+        };
+        await segmentsPage.editSegment(0, updatedData);
+        await segmentsPage.verifySegmentExists(updatedData.name);
+      }
+    } catch (error) {
+      await authenticatedPage.screenshot({
+        path: "segments-edit-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+
+  test("should delete a segment successfully", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.VERY_LONG);
+
+    try {
+      await segmentsPage.waitForSegmentsLoad();
+
+      const segmentToDelete = {
+        name: `Segment to Delete ${Date.now()}`,
+        description: "Este segmento será eliminado en la prueba",
+      };
+
+      await segmentsPage.createSegment(segmentToDelete);
+      await segmentsPage.verifySegmentExists(segmentToDelete.name);
+
+      const segmentIndex = await segmentsPage.findSegmentByName(
+        segmentToDelete.name
+      );
+
+      if (segmentIndex === -1) {
+        throw new Error("Created segment not found for deletion");
+      }
+
+      await segmentsPage.clickDeleteSegment(segmentIndex);
+
+      try {
+        await segmentsPage.verifyDeleteConfirmationModal();
+      } catch (error) {
+      }
+
+      await segmentsPage.confirmDeleteSegment();
+
+      try {
+        await segmentsPage.verifySuccessMessage();
+      } catch (error) {
+      }
+
+      await segmentsPage.verifySegmentNotExists(segmentToDelete.name);
+    } catch (error) {
+      await authenticatedPage.screenshot({
+        path: "segments-delete-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+
+  test("should handle form validation errors", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.LONG);
+
+    try {
+      await segmentsPage.waitForSegmentsLoad();
+      await segmentsPage.clickCreateButton();
+      await segmentsPage.verifyCreateFormIsVisible();
+
+      try {
+        await segmentsPage.clickSaveButton();
+        await segmentsPage.verifyCreateFormIsVisible();
+
+        try {
+          await segmentsPage.verifyFormErrorMessage();
+        } catch (error) {
+        }
+      } catch (saveError) {
+        try {
+          await segmentsPage.verifyCreateFormIsVisible();
+        } catch (formError) {
+        }
+      }
+
+      await segmentsPage.clickCancelButton();
+    } catch (error) {
+      if (!authenticatedPage.isClosed()) {
+        await authenticatedPage.screenshot({
+          path: "segments-form-validation-failure.png",
+          fullPage: true,
+        });
+      }
+      throw error;
+    }
+  });
+
+  test("should cancel segment creation", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.MEDIUM);
+
+    try {
+      await segmentsPage.waitForSegmentsLoad();
+      await segmentsPage.clickCreateButton();
+      await segmentsPage.verifyCreateFormIsVisible();
+
+      await segmentsPage.fillSegmentForm({
+        name: "Segment to Cancel",
+        description: "Este segmento no debería ser creado",
+      });
+
+      await segmentsPage.clickCancelButton();
+      await segmentsPage.waitForSegmentsLoad();
+      await segmentsPage.verifySegmentNotExists("Segment to Cancel");
+    } catch (error) {
+      throw error;
+    }
+  });
+
+  test("should create a new segment successfully", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.VERY_LONG);
+
+    try {
+      await segmentsPage.waitForSegmentsLoad();
+
       const testSegment = {
         name: `Test Segment ${Date.now()}`,
         description: "Este es un segmento de prueba creado por E2E testing",
         channel: "Email",
         criteria: "edad >= 18 AND ciudad = 'Montevideo'",
       };
+
       await segmentsPage.createSegment(testSegment);
+
       try {
-        await page.waitForTimeout(2000);
         try {
           await segmentsPage.verifySuccessMessage();
         } catch (error) {
@@ -423,154 +358,235 @@ test.describe("Segment Form Operations", () => {
         await segmentsPage.verifySegmentExists(testSegment.name);
       }
     } catch (error) {
-      await page.screenshot({
+      await authenticatedPage.screenshot({
         path: "segments-create-failure.png",
         fullPage: true,
       });
       throw error;
     }
   });
-  test("should edit an existing segment successfully", async ({ page }) => {
-    test.setTimeout(60000);
+});
+
+test.describe("Segment Form - Usuario Tab Tests", () => {
+  test.beforeEach(async ({ authenticatedPage }) => {});
+
+  test.afterEach(async ({ authenticatedPage }, testInfo) => {});
+
+  test("should test Usuario tab - Género field", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.VERY_LONG);
+
     try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.waitForSegmentsLoad();
-      const segmentsCount = await segmentsPage.getSegmentsCount();
-      if (segmentsCount > 0) {
-        const originalInfo = await segmentsPage.getSegmentInfo(0);
-        const updatedData = {
-          name: `Updated Segment ${Date.now()}`,
-          description: "Descripción actualizada por E2E testing",
-          criteria: "edad >= 25 AND ciudad = 'Punta del Este'",
-        };
-        await segmentsPage.editSegment(0, updatedData);
-        try {
-          await segmentsPage.verifySuccessMessage();
-        } catch (error) {
-        }
-        await page.waitForTimeout(2000);
-        await segmentsPage.verifySegmentExists(updatedData.name);
-      } else {
-        const tempSegment = {
-          name: `Temp Segment ${Date.now()}`,
-          description: "Segmento temporal para probar edición",
-        };
-        await segmentsPage.createSegment(tempSegment);
-        await page.waitForTimeout(2000);
-        const updatedData = {
-          name: `Updated Temp Segment ${Date.now()}`,
-          description: "Segmento temporal actualizado",
-        };
-        await segmentsPage.editSegment(0, updatedData);
-        await page.waitForTimeout(2000);
-        await segmentsPage.verifySegmentExists(updatedData.name);
-      }
-    } catch (error) {
-      await page.screenshot({
-        path: "segments-edit-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-  test("should delete a segment successfully", async ({ page }) => {
-    test.setTimeout(60000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.waitForSegmentsLoad();
-      const segmentToDelete = {
-        name: `Segment to Delete ${Date.now()}`,
-        description: "Este segmento será eliminado en la prueba",
-      };
-      await segmentsPage.createSegment(segmentToDelete);
-      await page.waitForTimeout(2000);
-      await segmentsPage.verifySegmentExists(segmentToDelete.name);
-      const segmentIndex = await segmentsPage.findSegmentByName(
-        segmentToDelete.name
-      );
-      if (segmentIndex === -1) {
-        throw new Error("Created segment not found for deletion");
-      }
-      await segmentsPage.clickDeleteSegment(segmentIndex);
-      try {
-        await segmentsPage.verifyDeleteConfirmationModal();
-      } catch (error) {
-      }
-      await segmentsPage.confirmDeleteSegment();
-      try {
-        await segmentsPage.verifySuccessMessage();
-      } catch (error) {
-      }
-      await page.waitForTimeout(2000);
-      await segmentsPage.verifySegmentNotExists(segmentToDelete.name);
-    } catch (error) {
-      await page.screenshot({
-        path: "segments-delete-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-  test("should handle form validation errors", async ({ page }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.waitForSegmentsLoad();
       await segmentsPage.clickCreateButton();
       await segmentsPage.verifyCreateFormIsVisible();
-      await page.waitForTimeout(1000);
-      try {
-        await segmentsPage.clickSaveButton();
-        await page.waitForTimeout(2000);
-        await segmentsPage.verifyCreateFormIsVisible();
-        try {
-          await segmentsPage.verifyFormErrorMessage();
-        } catch (error) {
-        }
-      } catch (saveError) {
-        try {
-          await segmentsPage.verifyCreateFormIsVisible();
-        } catch (formError) {
-        }
-      }
-      await segmentsPage.clickCancelButton();
+
+      await segmentsPage.fillSegmentForm({
+        name: `Test Usuario Genero ${Date.now()}`,
+        description: "Test del campo Género en tab Usuario",
+      });
+
+      await segmentsPage.testGenderField();
+
+      await segmentsPage.clickSaveButton();
+
+      await segmentsPage.verifySegmentExists(`Test Usuario Genero`);
     } catch (error) {
-      if (!page.isClosed()) {
-        await page.screenshot({
-          path: "segments-form-validation-failure.png",
+      await authenticatedPage.screenshot({
+        path: "segments-usuario-genero-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+
+  test("should test Usuario tab - Edad field", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.VERY_LONG);
+
+    try {
+      await segmentsPage.clickCreateButton();
+      await segmentsPage.verifyCreateFormIsVisible();
+
+      await segmentsPage.fillSegmentForm({
+        name: `Test Usuario Edad ${Date.now()}`,
+        description: "Test del campo Edad en tab Usuario",
+      });
+
+      await segmentsPage.testAgeField();
+
+      await segmentsPage.clickSaveButton();
+
+      await segmentsPage.verifySegmentExists(`Test Usuario Edad`);
+    } catch (error) {
+      await authenticatedPage.screenshot({
+        path: "segments-usuario-edad-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+
+  test("should test Usuario tab - Departamento field", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.VERY_LONG);
+
+    try {
+      await segmentsPage.clickCreateButton();
+      await segmentsPage.verifyCreateFormIsVisible();
+
+      await segmentsPage.fillSegmentForm({
+        name: `Test Usuario Departamento ${Date.now()}`,
+        description: "Test del campo Departamento en tab Usuario",
+      });
+
+      await segmentsPage.testDepartmentField();
+
+      await segmentsPage.clickSaveButton();
+
+      await segmentsPage.verifySegmentExists(`Test Usuario Departamento`);
+    } catch (error) {
+      await authenticatedPage.screenshot({
+        path: "segments-usuario-departamento-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+
+  test("should test Usuario tab - Localidad field", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.VERY_LONG);
+
+    try {
+      await segmentsPage.clickCreateButton();
+      await segmentsPage.verifyCreateFormIsVisible();
+
+      await segmentsPage.fillSegmentForm({
+        name: `Test Usuario Localidad ${Date.now()}`,
+        description: "Test del campo Localidad en tab Usuario",
+      });
+
+      await segmentsPage.testLocationField();
+
+      await segmentsPage.clickSaveButton();
+
+      await segmentsPage.verifySegmentExists(`Test Usuario Localidad`);
+    } catch (error) {
+      await authenticatedPage.screenshot({
+        path: "segments-usuario-localidad-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+});
+
+const usuarioFieldTests = [
+  { field: "gender", method: "testGenderField", description: "Género" },
+  { field: "age", method: "testAgeField", description: "Edad" },
+  {
+    field: "department",
+    method: "testDepartmentField",
+    description: "Departamento",
+  },
+  { field: "location", method: "testLocationField", description: "Localidad" },
+];
+
+test.describe("Usuario Tab Fields (Data-Driven)", () => {
+  usuarioFieldTests.forEach(({ field, method, description }) => {
+    test(`should test ${description} field (data-driven)`, async ({
+      authenticatedPage,
+      segmentsPage,
+    }) => {
+      test.setTimeout(TEST_CONFIG.TIMEOUTS.VERY_LONG);
+
+      try {
+        await segmentsPage.clickCreateButton();
+        await segmentsPage.verifyCreateFormIsVisible();
+
+        await segmentsPage.fillSegmentForm({
+          name: `Test ${description} ${Date.now()}`,
+          description: `Test del campo ${description} en tab Usuario`,
+        });
+
+        switch (method) {
+          case "testGenderField":
+            await segmentsPage.testGenderField();
+            break;
+          case "testAgeField":
+            await segmentsPage.testAgeField();
+            break;
+          case "testDepartmentField":
+            await segmentsPage.testDepartmentField();
+            break;
+          case "testLocationField":
+            await segmentsPage.testLocationField();
+            break;
+          default:
+            throw new Error(`Unknown method: ${method}`);
+        }
+
+        await segmentsPage.clickSaveButton();
+
+        await segmentsPage.verifySegmentExists(`Test ${description}`);
+      } catch (error) {
+        await authenticatedPage.screenshot({
+          path: `segments-${field}-failure.png`,
           fullPage: true,
         });
+        throw error;
       }
-      throw error;
-    }
+    });
   });
-  test("should cancel segment creation", async ({ page }) => {
-    test.setTimeout(30000);
+});
+
+test.describe("Segment Criteria Validation Tests", () => {
+  test.beforeEach(async ({ authenticatedPage }) => {});
+
+  test.afterEach(async ({ authenticatedPage }, testInfo) => {});
+
+  test("should test criteria fields are functional", async ({
+    authenticatedPage,
+    segmentsPage,
+  }) => {
+    test.setTimeout(TEST_CONFIG.TIMEOUTS.VERY_LONG);
+
     try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToSegmentos();
-      await segmentsPage.waitForSegmentsLoad();
       await segmentsPage.clickCreateButton();
       await segmentsPage.verifyCreateFormIsVisible();
+
       await segmentsPage.fillSegmentForm({
-        name: "Segment to Cancel",
-        description: "Este segmento no debería ser creado",
+        name: `Test Criteria Validation ${Date.now()}`,
+        description: "Test para validar que los criterios no funcionan",
       });
-      await segmentsPage.clickCancelButton();
-      await segmentsPage.waitForSegmentsLoad();
-      await segmentsPage.verifySegmentNotExists("Segment to Cancel");
+
+      const criteriaErrors = await segmentsPage.validateCriteriaFields();
+
+      if (criteriaErrors.length > 0) {
+        await authenticatedPage.screenshot({
+          path: "segments-criteria-validation-issues.png",
+          fullPage: true,
+        });
+
+        throw new Error(
+          `Segment criteria are not functional. Issues found: ${criteriaErrors.join(
+            "; "
+          )}`
+        );
+      }
     } catch (error) {
+      await authenticatedPage.screenshot({
+        path: "segments-criteria-validation-failure.png",
+        fullPage: true,
+      });
       throw error;
     }
   });

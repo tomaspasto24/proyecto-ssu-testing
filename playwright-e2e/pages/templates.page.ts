@@ -29,22 +29,13 @@ export class TemplatesPage extends BasePage {
     );
     this.deleteButtonSelector = page.locator('app-icon-button[icon="delete"]');
   }
-  /**
-   * Verificar que la página de templates se ha cargado correctamente
-   */
   async verifyPageLoaded(): Promise<void> {
     await this.waitForElement(this.templatesGridSelector);
   }
-  /**
-   * Navegar a la página de templates
-   */
   async goto(): Promise<void> {
     await super.goto("/plantillas");
     await this.verifyPageLoaded();
   }
-  /**
-   * Verificar que la grilla de templates está visible
-   */
   async verifyTemplatesGridIsVisible(): Promise<void> {
     await this.waitForElement(this.templatesGridSelector);
     const isVisible = await this.isElementVisible(this.templatesGridSelector);
@@ -52,58 +43,34 @@ export class TemplatesPage extends BasePage {
       throw new Error("Templates grid is not visible");
     }
   }
-  /**
-   * Obtener el número de tarjetas de template visibles
-   */
   async getTemplatesCount(): Promise<number> {
     return await this.templateCardsSelector.count();
   }
-  /**
-   * Verificar si hay templates cargando
-   */
   async isLoading(): Promise<boolean> {
     return await this.isElementVisible(this.loadingMessageSelector);
   }
-  /**
-   * Verificar si no hay templates disponibles
-   */
   async hasNoTemplates(): Promise<boolean> {
     return await this.isElementVisible(this.noTemplatesMessageSelector);
   }
-  /**
-   * Verificar si hay un mensaje de error
-   */
   async hasError(): Promise<boolean> {
     return await this.isElementVisible(this.errorMessageSelector);
   }
-  /**
-   * Obtener el mensaje de error si existe
-   */
   async getErrorMessage(): Promise<string | null> {
     if (await this.hasError()) {
       return await this.errorMessageSelector.textContent();
     }
     return null;
   }
-  /**
-   * Hacer clic en el botón de ver de un template específico
-   */
   async clickViewTemplate(index: number = 0): Promise<void> {
     const viewButtons = this.page.locator('app-icon-button[icon="visibility"]');
     await viewButtons.nth(index).click();
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Hacer clic en el botón de editar de un template específico
-   */
   async clickEditTemplate(index: number = 0): Promise<void> {
     const editButtons = this.page.locator('app-icon-button[icon="edit"]');
     await editButtons.nth(index).click();
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Hacer clic en el botón de copiar de un template específico
-   */
   async clickCopyTemplate(index: number = 0): Promise<void> {
     const copyButtons = this.page.locator(
       'app-icon-button[icon="content_copy"]'
@@ -111,17 +78,11 @@ export class TemplatesPage extends BasePage {
     await copyButtons.nth(index).click();
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Hacer clic en el botón de eliminar de un template específico
-   */
   async clickDeleteTemplate(index: number = 0): Promise<void> {
     const deleteButtons = this.page.locator('app-icon-button[icon="delete"]');
     await deleteButtons.nth(index).click();
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Obtener información de un template específico
-   */
   async getTemplateInfo(index: number = 0): Promise<{
     title: string | null;
     channel: string | null;
@@ -139,9 +100,6 @@ export class TemplatesPage extends BasePage {
       .getAttribute("lastUsed");
     return { title, channel, users, lastUsed };
   }
-  /**
-   * Verificar que todos los botones de acción están presentes en un template
-   */
   async verifyTemplateActionButtons(index: number = 0): Promise<void> {
     const templateCard = this.templateCardsSelector.nth(index);
     const viewButton = templateCard.locator(
@@ -160,9 +118,6 @@ export class TemplatesPage extends BasePage {
       throw new Error("Not all action buttons are visible in template card");
     }
   }
-  /**
-   * Esperar a que los templates se carguen completamente
-   */
   async waitForTemplatesLoad(): Promise<void> {
     await this.page.waitForFunction(
       () => {
@@ -176,9 +131,6 @@ export class TemplatesPage extends BasePage {
     );
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Verificar que la página de templates está en estado inicial
-   */
   async verifyInitialState(): Promise<void> {
     await this.verifyPageLoaded();
     await this.verifyTemplatesGridIsVisible();
@@ -187,9 +139,6 @@ export class TemplatesPage extends BasePage {
       throw new Error(`Templates page has error: ${errorMsg}`);
     }
   }
-  /**
-   * Verificar que la página de templates es accesible
-   */
   async verifyPageAccessible(): Promise<void> {
     try {
       await this.verifyInitialState();
@@ -199,9 +148,6 @@ export class TemplatesPage extends BasePage {
       );
     }
   }
-  /**
-   * Obtener el estado actual de la página de templates
-   */
   async getPageState(): Promise<{
     isLoading: boolean;
     hasTemplates: boolean;

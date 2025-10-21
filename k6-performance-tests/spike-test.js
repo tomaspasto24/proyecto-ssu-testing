@@ -29,8 +29,6 @@ export const options = {
 };
 
 export function setup() {
-    console.log(`Starting spike test against: ${BASE_URL}`);
-    console.log('This test will create sudden traffic spikes to test system recovery');
     return { baseUrl: BASE_URL };
 }
 
@@ -230,11 +228,5 @@ function spikeTestConcurrentRequests(baseUrl) {
 }
 
 export function teardown(data) {
-    console.log('Spike test completed');
-    console.log(`Total requests made: ${requestCount.values.count}`);
-    console.log(`Average response time: ${responseTime.values.avg}ms`);
-    console.log(`Error rate: ${errorRate.values.rate * 100}%`);
-    console.log(`95th percentile response time: ${responseTime.values.p95}ms`);
-    console.log(`Average spike recovery time: ${spikeRecoveryTime.values.avg}ms`);
 }
 

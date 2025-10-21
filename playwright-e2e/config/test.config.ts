@@ -21,7 +21,7 @@ export const TEST_CONFIG = {
     SEGMENTS: '/segmentos',
     NOTIFICATIONS: '/notificaciones',
     TEMPLATES: '/plantillas',
-    DASHBOARD: '/segmentos' // Using segments as dashboard for now
+    DASHBOARD: '/segmentos'
   },
   BROWSER: {
     HEADLESS: process.env.CI === 'true' || process.env.HEADLESS === 'true',

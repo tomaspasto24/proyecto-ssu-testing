@@ -76,13 +76,13 @@ def cleanup_test_data():
 
 def pytest_configure(config):
     config.addinivalue_line(
-        "markers", "smoke: marca tests como smoke tests (críticos)"
+        "markers", "smoke: marca tests como smoke tests"
     )
     config.addinivalue_line(
-        "markers", "integration: marca tests como tests de integración"
+        "markers", "integration: marca tests como tests de integracion"
     )
     config.addinivalue_line(
-        "markers", "slow: marca tests que tardan mucho en ejecutarse"
+        "markers", "slow: marca tests que tardan mucho"
     )
 
 

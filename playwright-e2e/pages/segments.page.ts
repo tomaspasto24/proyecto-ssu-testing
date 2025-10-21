@@ -10,10 +10,7 @@ export class SegmentsPage extends BasePage {
   private readonly createButtonSelector: Locator;
   private readonly pageHeaderSelector: Locator;
   private readonly searchFilterSelector: Locator;
-  private readonly viewButtonSelector: Locator;
-  private readonly editButtonSelector: Locator;
-  private readonly copyButtonSelector: Locator;
-  private readonly deleteButtonSelector: Locator;
+  private readonly actionButtonSelector: Locator;
   constructor(page: Page) {
     super(page);
     this.segmentsGridSelector = page.locator("div.grid").first();
@@ -28,18 +25,29 @@ export class SegmentsPage extends BasePage {
     });
     this.pageHeaderSelector = page.locator("app-page-header");
     this.searchFilterSelector = page.locator("app-search-filter");
-    this.viewButtonSelector = page.locator(
-      'app-icon-button[icon="visibility"]'
-    );
-    this.editButtonSelector = page.locator('app-icon-button[icon="edit"]');
-    this.copyButtonSelector = page.locator(
-      'app-icon-button[icon="content_copy"]'
-    );
-    this.deleteButtonSelector = page.locator('app-icon-button[icon="delete"]');
+    this.actionButtonSelector = page.locator('app-card app-icon-button');
   }
-  /**
-   * Verificar que la página de segmentos se ha cargado correctamente
-   */
+  private getFormFieldSelector(fieldName: string, fieldType: 'input' | 'textarea' | 'select' = 'input'): string {
+    const selectors = [
+      `${fieldType}[formControlName="${fieldName}"]`,
+      `${fieldType}[name="${fieldName}"]`,
+      `${fieldType}[placeholder*="${fieldName}"]`
+    ];
+    return selectors.join(', ');
+  }
+
+  private getUsuarioFieldSelector(fieldName: string): string[] {
+    return [
+      `mat-select:has-text("${fieldName}")`,
+      `mat-select[formControlName="${fieldName.toLowerCase()}"]`,
+      `app-dropdown-multiselect-generic:has-text("${fieldName}") mat-select`
+    ];
+  }
+
+  private getActionButtonByIcon(icon: string, index: number = 0): Locator {
+    return this.actionButtonSelector.filter({ has: this.page.locator(`[icon="${icon}"]`) }).nth(index);
+  }
+
   async verifyPageLoaded(): Promise<void> {
     const segmentsList = this.page.locator("app-segments-list");
     await this.waitForElement(segmentsList);
@@ -58,16 +66,10 @@ export class SegmentsPage extends BasePage {
       { timeout: 15000 }
     );
   }
-  /**
-   * Navegar a la página de segmentos
-   */
   async goto(): Promise<void> {
     await super.goto("/segmentos");
     await this.verifyPageLoaded();
   }
-  /**
-   * Verificar que el header de la página está visible
-   */
   async verifyPageHeaderIsVisible(): Promise<void> {
     await this.waitForElement(this.pageHeaderSelector);
     const isVisible = await this.isElementVisible(this.pageHeaderSelector);
@@ -75,34 +77,22 @@ export class SegmentsPage extends BasePage {
       throw new Error("Page header is not visible");
     }
   }
-  /**
-   * Verificar que el botón de crear segmento está visible
-   */
   async verifyCreateButtonIsVisible(): Promise<void> {
     const isVisible = await this.isElementVisible(this.createButtonSelector);
     if (!isVisible) {
       throw new Error("Create segment button is not visible");
     }
   }
-  /**
-   * Verificar que el filtro de búsqueda está visible
-   */
   async verifySearchFilterIsVisible(): Promise<void> {
     const isVisible = await this.isElementVisible(this.searchFilterSelector);
     if (!isVisible) {
       throw new Error("Search filter is not visible");
     }
   }
-  /**
-   * Hacer clic en el botón de crear segmento
-   */
   async clickCreateButton(): Promise<void> {
     await this.createButtonSelector.click();
     await this.page.waitForTimeout(1000);
   }
-  /**
-   * Verificar que la grilla de segmentos está visible
-   */
   async verifySegmentsGridIsVisible(): Promise<void> {
     await this.waitForSegmentsLoad();
     const segmentsCount = await this.getSegmentsCount();
@@ -113,100 +103,68 @@ export class SegmentsPage extends BasePage {
       }
     }
   }
-  /**
-   * Obtener el número de segmentos visibles
-   */
   async getSegmentsCount(): Promise<number> {
     return await this.segmentCardsSelector.count();
   }
-  /**
-   * Verificar si hay segmentos cargando
-   */
   async isLoading(): Promise<boolean> {
     return await this.isElementVisible(this.loadingMessageSelector);
   }
-  /**
-   * Verificar si no hay segmentos disponibles
-   */
   async hasNoSegments(): Promise<boolean> {
     return await this.isElementVisible(this.noSegmentsMessageSelector);
   }
-  /**
-   * Verificar si hay un mensaje de error
-   */
   async hasError(): Promise<boolean> {
     return await this.isElementVisible(this.errorMessageSelector);
   }
-  /**
-   * Obtener el mensaje de error si existe
-   */
   async getErrorMessage(): Promise<string | null> {
     if (await this.hasError()) {
       return await this.errorMessageSelector.textContent();
     }
     return null;
   }
-  /**
-   * Hacer clic en el botón de ver de un segmento específico
-   */
   async clickViewSegment(index: number = 0): Promise<void> {
-    const viewButtons = this.page.locator('app-icon-button[icon="visibility"]');
+    const viewButton = this.getActionButtonByIcon("visibility", index);
     await this.page.keyboard.press('Escape');
     await this.page.waitForTimeout(500);
     try {
-      await viewButtons.nth(index).click({ force: true });
+      await viewButton.click({ force: true });
     } catch (error) {
-      await viewButtons.nth(index).click();
+      await viewButton.click();
     }
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Hacer clic en el botón de editar de un segmento específico
-   */
   async clickEditSegment(index: number = 0): Promise<void> {
-    const editButtons = this.page.locator('app-icon-button[icon="edit"]');
+    const editButton = this.getActionButtonByIcon("edit", index);
     await this.page.keyboard.press('Escape');
     await this.page.waitForTimeout(500);
     try {
-      await editButtons.nth(index).click({ force: true });
+      await editButton.click({ force: true });
     } catch (error) {
-      await editButtons.nth(index).click();
+      await editButton.click();
     }
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Hacer clic en el botón de copiar de un segmento específico
-   */
   async clickCopySegment(index: number = 0): Promise<void> {
-    const copyButtons = this.page.locator(
-      'app-icon-button[icon="content_copy"]'
-    );
+    const copyButton = this.getActionButtonByIcon("content_copy", index);
     await this.page.keyboard.press('Escape');
     await this.page.waitForTimeout(500);
     try {
-      await copyButtons.nth(index).click({ force: true });
+      await copyButton.click({ force: true });
     } catch (error) {
-      await copyButtons.nth(index).click();
+      await copyButton.click();
     }
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Hacer clic en el botón de eliminar de un segmento específico
-   */
   async clickDeleteSegment(index: number = 0): Promise<void> {
-    const deleteButtons = this.page.locator('app-icon-button[icon="delete"]');
+    const deleteButton = this.getActionButtonByIcon("delete", index);
     await this.page.keyboard.press('Escape');
     await this.page.waitForTimeout(500);
     try {
-      await deleteButtons.nth(index).click({ force: true });
+      await deleteButton.click({ force: true });
     } catch (error) {
-      await deleteButtons.nth(index).click();
+      await deleteButton.click();
     }
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Obtener información de un segmento específico
-   */
   async getSegmentInfo(index: number = 0): Promise<{
     title: string | null;
     channel: string | null;
@@ -224,30 +182,24 @@ export class SegmentsPage extends BasePage {
       .getAttribute("lastUsed");
     return { title, channel, users, lastUsed };
   }
-  /**
-   * Verificar que todos los botones de acción están presentes en un segmento
-   */
   async verifySegmentActionButtons(index: number = 0): Promise<void> {
     const segmentCard = this.segmentCardsSelector.nth(index);
-    const viewButton = segmentCard.locator(
-      'app-icon-button[icon="visibility"]'
-    );
-    const editButton = segmentCard.locator('app-icon-button[icon="edit"]');
-    const copyButton = segmentCard.locator(
-      'app-icon-button[icon="content_copy"]'
-    );
-    const deleteButton = segmentCard.locator('app-icon-button[icon="delete"]');
-    const viewVisible = await this.isElementVisible(viewButton);
-    const editVisible = await this.isElementVisible(editButton);
-    const copyVisible = await this.isElementVisible(copyButton);
-    const deleteVisible = await this.isElementVisible(deleteButton);
-    if (!viewVisible || !editVisible || !copyVisible || !deleteVisible) {
-      throw new Error("Not all action buttons are visible in segment card");
+    const actionButtons = segmentCard.locator('app-icon-button');
+    const buttonCount = await actionButtons.count();
+    
+    if (buttonCount < 4) {
+      throw new Error(`Expected 4 action buttons, but found ${buttonCount}`);
+    }
+    
+    const requiredIcons = ['visibility', 'edit', 'content_copy', 'delete'];
+    for (const icon of requiredIcons) {
+      const button = actionButtons.filter({ has: this.page.locator(`[icon="${icon}"]`) });
+      const isVisible = await this.isElementVisible(button);
+      if (!isVisible) {
+        throw new Error(`Action button with icon "${icon}" is not visible`);
+      }
     }
   }
-  /**
-   * Esperar a que los segmentos se carguen completamente
-   */
   async waitForSegmentsLoad(): Promise<void> {
     await this.page.waitForFunction(
       () => {
@@ -265,9 +217,6 @@ export class SegmentsPage extends BasePage {
     );
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Verificar que la página de segmentos está en estado inicial
-   */
   async verifyInitialState(): Promise<void> {
     await this.verifyPageLoaded();
     await this.verifyPageHeaderIsVisible();
@@ -277,9 +226,6 @@ export class SegmentsPage extends BasePage {
       throw new Error(`Segments page has error: ${errorMsg}`);
     }
   }
-  /**
-   * Verificar que la página de segmentos es accesible
-   */
   async verifyPageAccessible(): Promise<void> {
     try {
       await this.verifyInitialState();
@@ -289,9 +235,6 @@ export class SegmentsPage extends BasePage {
       );
     }
   }
-  /**
-   * Obtener el estado actual de la página de segmentos
-   */
   async getPageState(): Promise<{
     isLoading: boolean;
     hasSegments: boolean;
@@ -307,9 +250,6 @@ export class SegmentsPage extends BasePage {
       errorMessage: await this.getErrorMessage(),
     };
   }
-  /**
-   * Verificar que el título de la página es correcto
-   */
   async verifyPageTitle(): Promise<void> {
     const pageTitle = await this.pageHeaderSelector.textContent();
     if (!pageTitle?.includes("Segmentos")) {
@@ -318,9 +258,6 @@ export class SegmentsPage extends BasePage {
       );
     }
   }
-  /**
-   * Verificar que el botón de crear tiene el texto correcto
-   */
   async verifyCreateButtonText(): Promise<void> {
     const buttonText = await this.createButtonSelector.textContent();
     if (!buttonText?.includes("Crear Segmento")) {
@@ -329,9 +266,6 @@ export class SegmentsPage extends BasePage {
       );
     }
   }
-  /**
-   * Buscar segmentos usando el filtro de búsqueda
-   */
   async searchSegments(searchText: string): Promise<void> {
     const searchInput = this.page.locator(
       'input[placeholder="Buscar segmentos..."]'
@@ -339,9 +273,6 @@ export class SegmentsPage extends BasePage {
     await searchInput.fill(searchText);
     await this.page.waitForTimeout(1000);
   }
-  /**
-   * Verificar que el componente de lista de segmentos está visible
-   */
   async verifySegmentsListIsVisible(): Promise<void> {
     const segmentsList = this.page.locator("app-segments-list");
     const isVisible = await this.isElementVisible(segmentsList);
@@ -349,9 +280,6 @@ export class SegmentsPage extends BasePage {
       throw new Error("Segments list component is not visible");
     }
   }
-  /**
-   * Verificar que el formulario de creación está visible
-   */
   async verifyCreateFormIsVisible(): Promise<void> {
     const createForm = this.page.locator("app-segment-form");
     await this.waitForElement(createForm);
@@ -360,9 +288,6 @@ export class SegmentsPage extends BasePage {
       throw new Error("Create segment form is not visible");
     }
   }
-  /**
-   * Verificar que el formulario de edición está visible
-   */
   async verifyEditFormIsVisible(): Promise<void> {
     const editForm = this.page.locator("app-segment-form");
     await this.waitForElement(editForm);
@@ -371,76 +296,38 @@ export class SegmentsPage extends BasePage {
       throw new Error("Edit segment form is not visible");
     }
   }
-  /**
-   * Llenar el formulario de segmento con los datos proporcionados
-   */
   async fillSegmentForm(segmentData: {
     name: string;
     description?: string;
     channel?: string;
     criteria?: string;
   }): Promise<void> {
-    const nameSelectors = [
-      'input[name="name"]',
-      'input[placeholder*="nombre"]',
-      'input[placeholder*="Nombre"]',
-      'input[formControlName="name"]',
-      'input[ng-reflect-name="name"]',
-    ];
-    let nameInput = null;
-    for (const selector of nameSelectors) {
-      const element = this.page.locator(selector).first();
-      if ((await element.count()) > 0) {
-        nameInput = element;
-        break;
-      }
-    }
-    if (nameInput) {
+    const nameSelector = this.getFormFieldSelector("name", "input");
+    const nameInput = this.page.locator(nameSelector).first();
+    
+    if (await nameInput.count() > 0) {
       await nameInput.fill(segmentData.name);
     } else {
       const genericInput = this.page.locator('input[type="text"]').first();
-      if ((await genericInput.count()) > 0) {
+      if (await genericInput.count() > 0) {
         await genericInput.fill(segmentData.name);
       } else {
         throw new Error("Could not find name input field");
       }
     }
     if (segmentData.description) {
-      const descriptionSelectors = [
-        'textarea[name="description"]',
-        'input[name="description"]',
-        'textarea[placeholder*="descripción"]',
-        'textarea[formControlName="description"]',
-      ];
-      let descriptionInput = null;
-      for (const selector of descriptionSelectors) {
-        const element = this.page.locator(selector).first();
-        if ((await element.count()) > 0) {
-          descriptionInput = element;
-          break;
-        }
-      }
-      if (descriptionInput) {
+      const descriptionSelector = this.getFormFieldSelector("description", "textarea");
+      const descriptionInput = this.page.locator(descriptionSelector).first();
+      
+      if (await descriptionInput.count() > 0) {
         await descriptionInput.fill(segmentData.description);
-      } else {
       }
     }
     if (segmentData.channel) {
-      const channelSelectors = [
-        'select[name="channel"]',
-        'mat-select[name="channel"]',
-        'select[formControlName="channel"]',
-        'mat-select[formControlName="channel"]',
-      ];
-      let channelSelect = null;
-      for (const selector of channelSelectors) {
-        const element = this.page.locator(selector).first();
-        if ((await element.count()) > 0) {
-          channelSelect = element;
-          break;
-        }
-      }
-      if (channelSelect) {
+      const channelSelector = this.getFormFieldSelector("channel", "select");
+      const channelSelect = this.page.locator(channelSelector).first();
+      
+      if (await channelSelect.count() > 0) {
         try {
           await channelSelect.click();
           await this.page.waitForTimeout(500);
@@ -449,37 +336,24 @@ export class SegmentsPage extends BasePage {
               `mat-option:has-text("${segmentData.channel}"), option:has-text("${segmentData.channel}")`
             )
             .first();
-          if ((await option.count()) > 0) {
+          if (await option.count() > 0) {
             await option.click();
           } else {
             const firstOption = this.page.locator("mat-option, option").first();
-            if ((await firstOption.count()) > 0) {
+            if (await firstOption.count() > 0) {
               await firstOption.click();
             }
           }
         } catch (error) {
         }
-      } else {
       }
     }
     if (segmentData.criteria) {
-      const criteriaSelectors = [
-        'textarea[name="criteria"]',
-        'input[name="criteria"]',
-        'textarea[placeholder*="criterio"]',
-        'textarea[formControlName="criteria"]',
-      ];
-      let criteriaInput = null;
-      for (const selector of criteriaSelectors) {
-        const element = this.page.locator(selector).first();
-        if ((await element.count()) > 0) {
-          criteriaInput = element;
-          break;
-        }
-      }
-      if (criteriaInput) {
+      const criteriaSelector = this.getFormFieldSelector("criteria", "textarea");
+      const criteriaInput = this.page.locator(criteriaSelector).first();
+      
+      if (await criteriaInput.count() > 0) {
         await criteriaInput.fill(segmentData.criteria);
-      } else {
       }
     }
     try {
@@ -514,9 +388,6 @@ export class SegmentsPage extends BasePage {
     } catch (error) {
     }
   }
-  /**
-   * Hacer clic en el botón de guardar del formulario
-   */
   async clickSaveButton(): Promise<void> {
     const form = this.page.locator('app-segment-form');
     const saveButton = form.locator('app-button-create[color="black"] button[type="button"]:has-text("Crear")');
@@ -548,9 +419,6 @@ export class SegmentsPage extends BasePage {
     }
     await this.page.waitForTimeout(1000);
   }
-  /**
-   * Hacer clic en el botón de cancelar del formulario
-   */
   async clickCancelButton(): Promise<void> {
     if (this.page.isClosed()) {
       throw new Error('Page has been closed, cannot click cancel button');
@@ -612,9 +480,6 @@ export class SegmentsPage extends BasePage {
       await this.page.waitForLoadState("networkidle");
     }
   }
-  /**
-   * Verificar que se muestra un mensaje de éxito
-   */
   async verifySuccessMessage(): Promise<void> {
     const successMessage = this.page
       .locator('.bg-green-100, .success-message, [class*="success"]')
@@ -625,9 +490,6 @@ export class SegmentsPage extends BasePage {
       throw new Error("Success message is not visible");
     }
   }
-  /**
-   * Verificar que se muestra un mensaje de error en el formulario
-   */
   async verifyFormErrorMessage(): Promise<void> {
     const errorMessage = this.page
       .locator('.bg-red-100, .error-message, [class*="error"]')
@@ -638,9 +500,6 @@ export class SegmentsPage extends BasePage {
       throw new Error("Form error message is not visible");
     }
   }
-  /**
-   * Obtener el mensaje de error del formulario
-   */
   async getFormErrorMessage(): Promise<string | null> {
     const errorMessage = this.page
       .locator('.bg-red-100, .error-message, [class*="error"]')
@@ -650,9 +509,6 @@ export class SegmentsPage extends BasePage {
     }
     return null;
   }
-  /**
-   * Crear un nuevo segmento
-   */
   async createSegment(segmentData: {
     name: string;
     description?: string;
@@ -676,9 +532,6 @@ export class SegmentsPage extends BasePage {
     } catch (error) {
     }
   }
-  /**
-   * Editar un segmento existente
-   */
   async editSegment(
     index: number,
     segmentData: {
@@ -726,9 +579,6 @@ export class SegmentsPage extends BasePage {
     }
     await this.clickSaveButton();
   }
-  /**
-   * Confirmar eliminación de segmento
-   */
   async confirmDeleteSegment(): Promise<void> {
     const confirmButton = this.page
       .getByRole("button", { name: /confirmar|sí|yes|eliminar/i })
@@ -736,9 +586,6 @@ export class SegmentsPage extends BasePage {
     await confirmButton.click();
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Cancelar eliminación de segmento
-   */
   async cancelDeleteSegment(): Promise<void> {
     const cancelButton = this.page
       .getByRole("button", { name: /cancelar|cancel|no/i })
@@ -746,9 +593,6 @@ export class SegmentsPage extends BasePage {
     await cancelButton.click();
     await this.page.waitForLoadState("networkidle");
   }
-  /**
-   * Verificar que el modal de confirmación de eliminación está visible
-   */
   async verifyDeleteConfirmationModal(): Promise<void> {
     const modal = this.page
       .locator('mat-dialog, .modal, [role="dialog"]')
@@ -759,9 +603,6 @@ export class SegmentsPage extends BasePage {
       throw new Error("Delete confirmation modal is not visible");
     }
   }
-  /**
-   * Buscar un segmento por nombre
-   */
   async findSegmentByName(segmentName: string): Promise<number> {
     const segmentCards = this.segmentCardsSelector;
     const count = await segmentCards.count();
@@ -777,22 +618,99 @@ export class SegmentsPage extends BasePage {
     }
     return -1;
   }
-  /**
-   * Verificar que un segmento existe en la lista
-   */
   async verifySegmentExists(segmentName: string): Promise<void> {
     const index = await this.findSegmentByName(segmentName);
     if (index === -1) {
       throw new Error(`Segment with name "${segmentName}" not found`);
     }
   }
-  /**
-   * Verificar que un segmento no existe en la lista
-   */
   async verifySegmentNotExists(segmentName: string): Promise<void> {
     const index = await this.findSegmentByName(segmentName);
     if (index !== -1) {
       throw new Error(`Segment with name "${segmentName}" still exists`);
     }
+  }
+
+  private async testUsuarioField(fieldName: string): Promise<void> {
+    const usuarioTab = this.page.locator('mat-tab:has-text("Usuario"), [role="tab"]:has-text("Usuario")');
+    if (await usuarioTab.count() > 0) {
+      await usuarioTab.click();
+      await this.page.waitForTimeout(500);
+    }
+
+    const selectors = this.getUsuarioFieldSelector(fieldName);
+    for (const selector of selectors) {
+      const element = this.page.locator(selector).first();
+      if (await element.count() > 0) {
+        try {
+          await element.click();
+          await this.page.waitForTimeout(500);
+          const options = this.page.locator('mat-option');
+          if (await options.count() > 0) {
+            await options.first().click();
+            await this.page.waitForTimeout(500);
+          }
+          break;
+        } catch (error) {
+        }
+      }
+    }
+  }
+
+  async testGenderField(): Promise<void> {
+    await this.testUsuarioField("Género");
+  }
+
+  async testAgeField(): Promise<void> {
+    await this.testUsuarioField("Edad");
+  }
+
+  async testDepartmentField(): Promise<void> {
+    await this.testUsuarioField("Departamento");
+  }
+
+  async testLocationField(): Promise<void> {
+    await this.testUsuarioField("Localidad");
+  }
+
+  async validateCriteriaFields(): Promise<string[]> {
+    const errors: string[] = [];
+
+    const usuarioTab = this.page.locator('mat-tab:has-text("Usuario"), [role="tab"]:has-text("Usuario")');
+    if (await usuarioTab.count() > 0) {
+      await usuarioTab.click();
+      await this.page.waitForTimeout(500);
+    }
+
+    const criteriaFields = ['Género', 'Edad', 'Departamento', 'Localidad'];
+
+    for (const fieldName of criteriaFields) {
+      const selectors = this.getUsuarioFieldSelector(fieldName);
+      let fieldFound = false;
+      
+      for (const selector of selectors) {
+        const element = this.page.locator(selector).first();
+        if (await element.count() > 0) {
+          fieldFound = true;
+          try {
+            await element.click();
+            await this.page.waitForTimeout(500);
+            const options = this.page.locator('mat-option');
+            if (await options.count() === 0) {
+              errors.push(`${fieldName} field has no options available`);
+            }
+            await this.page.keyboard.press('Escape');
+            break;
+          } catch (error) {
+            errors.push(`${fieldName} field is not clickable or functional`);
+          }
+        }
+      }
+      if (!fieldFound) {
+        errors.push(`${fieldName} field not found`);
+      }
+    }
+
+    return errors;
   }
 }
