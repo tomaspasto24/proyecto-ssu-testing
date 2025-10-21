@@ -26,8 +26,6 @@ export const options = {
 };
 
 export function setup() {
-    console.log(`Starting stress test against: ${BASE_URL}`);
-    console.log('This test will gradually increase load to find breaking point');
     return { baseUrl: BASE_URL };
 }
 
@@ -188,11 +186,5 @@ function stressTestMixedEndpoints(baseUrl) {
 }
 
 export function teardown(data) {
-    console.log('Stress test completed');
-    console.log(`Total requests made: ${requestCount.values.count}`);
-    console.log(`Total throughput: ${throughput.values.count} requests`);
-    console.log(`Average response time: ${responseTime.values.avg}ms`);
-    console.log(`Error rate: ${errorRate.values.rate * 100}%`);
-    console.log(`95th percentile response time: ${responseTime.values.p95}ms`);
 }
 

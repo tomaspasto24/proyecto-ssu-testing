@@ -42,8 +42,6 @@ export const options = {
 };
 
 export function setup() {
-    console.log(`Starting performance test against: ${BASE_URL}`);
-    console.log(`Virtual Users: ${VUS}, Duration: ${DURATION}`);
     return { baseUrl: BASE_URL };
 }
 
@@ -196,7 +194,4 @@ function testUserLocationsEndpoints(baseUrl) {
 }
 
 export function teardown(data) {
-    console.log('Performance test completed');
-    console.log(`Average response time: ${responseTime.values?.avg || 0}ms`);
-    console.log(`Error rate: ${(errorRate.values?.rate || 0) * 100}%`);
 }
