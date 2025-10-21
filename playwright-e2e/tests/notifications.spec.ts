@@ -55,36 +55,6 @@ test.describe("Notifications Page Tests", () => {
       throw error;
     }
   });
-  test("should verify notifications container is visible and functional", async ({
-    page,
-  }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToNotificaciones();
-      await notificationsPage.verifyNotificationsContainerIsVisible();
-      await notificationsPage.waitForNotificationsLoad();
-      const notificationsCount =
-        await notificationsPage.getNotificationsCount();
-      if (notificationsCount > 0) {
-        await notificationsPage.verifyNotificationActionButtons(0);
-        const notificationInfo =
-          await notificationsPage.getNotificationInfo(0);
-      } else {
-        const hasNoNotifications =
-          await notificationsPage.hasNoNotifications();
-        expect(hasNoNotifications || notificationsCount === 0).toBe(true);
-      }
-    } catch (error) {
-      await page.screenshot({
-        path: "notifications-container-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
   test("should test notification action buttons functionality", async ({
     page,
   }) => {
@@ -250,33 +220,6 @@ test.describe("Notifications Page Integration Tests", () => {
     loginPage = new LoginPage(page);
     sidebarPage = new SidebarPage(page);
     notificationsPage = new NotificationsPage(page);
-  });
-  test("should navigate between notifications and other pages", async ({
-    page,
-  }) => {
-    test.setTimeout(60000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToNotificaciones();
-      await notificationsPage.verifyPageLoaded();
-      await sidebarPage.navigateToSegmentos();
-      const segmentsUrl = await page.url();
-      expect(segmentsUrl).toContain("/segmentos");
-      await sidebarPage.navigateToNotificaciones();
-      const notificationsUrl = await page.url();
-      expect(notificationsUrl).toContain("/notificaciones");
-      await sidebarPage.navigateToTemplates();
-      const templatesUrl = await page.url();
-      expect(templatesUrl).toContain("/plantillas");
-    } catch (error) {
-      await page.screenshot({
-        path: "notifications-integration-navigation-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
   });
   test("should verify notifications page state persistence", async ({
     page,

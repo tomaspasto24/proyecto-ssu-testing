@@ -36,12 +36,15 @@ export class SegmentsPage extends BasePage {
     return selectors.join(', ');
   }
 
-  private getUsuarioFieldSelector(fieldName: string): string[] {
-    return [
-      `mat-select:has-text("${fieldName}")`,
-      `mat-select[formControlName="${fieldName.toLowerCase()}"]`,
-      `app-dropdown-multiselect-generic:has-text("${fieldName}") mat-select`
-    ];
+  private getUsuarioFieldSelector(fieldName: string): string {
+    const fieldMappings: { [key: string]: string } = {
+      'Género': 'app-segment-criteria app-dropdown-multiselect-generic[name="userGenderSelect"] mat-select',
+      'Edad': 'app-segment-criteria app-dropdown-select-generic[name="userAgeOperator"] mat-select',
+      'Departamento': 'app-segment-criteria app-dropdown-multiselect-generic[name="userDepartmentSelect"] mat-select',
+      'Localidad': 'app-segment-criteria app-dropdown-multiselect-generic[name="userLocationSelect"] mat-select'
+    };
+    
+    return fieldMappings[fieldName] || `app-segment-criteria mat-select:has-text("${fieldName}")`;
   }
 
   private getActionButtonByIcon(icon: string, index: number = 0): Locator {
@@ -91,7 +94,9 @@ export class SegmentsPage extends BasePage {
   }
   async clickCreateButton(): Promise<void> {
     await this.createButtonSelector.click();
-    await this.page.waitForTimeout(1000);
+    await this.page.waitForTimeout(2000);
+    // Wait for the dialog to be visible
+    await this.page.waitForSelector('.custom-modal', { timeout: 5000 }).catch(() => {});
   }
   async verifySegmentsGridIsVisible(): Promise<void> {
     await this.waitForSegmentsLoad();
@@ -155,13 +160,29 @@ export class SegmentsPage extends BasePage {
     await this.page.waitForLoadState("networkidle");
   }
   async clickDeleteSegment(index: number = 0): Promise<void> {
+    // First verify that the segment exists at the given index
+    const segmentsCount = await this.getSegmentsCount();
+    if (index >= segmentsCount) {
+      throw new Error(`Segment index ${index} is out of range. Only ${segmentsCount} segments available.`);
+    }
+
     const deleteButton = this.getActionButtonByIcon("delete", index);
     await this.page.keyboard.press('Escape');
     await this.page.waitForTimeout(500);
+    
+    // Wait for the button to be visible and clickable
+    await deleteButton.waitFor({ state: 'visible', timeout: 5000 });
+    
     try {
       await deleteButton.click({ force: true });
     } catch (error) {
-      await deleteButton.click();
+      // Try alternative click methods
+      try {
+        await deleteButton.click({ timeout: 5000 });
+      } catch (error2) {
+        await deleteButton.hover();
+        await deleteButton.click({ timeout: 5000 });
+      }
     }
     await this.page.waitForLoadState("networkidle");
   }
@@ -172,14 +193,24 @@ export class SegmentsPage extends BasePage {
     lastUsed: string | null;
   }> {
     const segmentCard = this.segmentCardsSelector.nth(index);
-    const title = await segmentCard.locator("[title]").getAttribute("title");
-    const channel = await segmentCard
-      .locator("[channel]")
-      .getAttribute("channel");
-    const users = await segmentCard.locator("[users]").getAttribute("users");
-    const lastUsed = await segmentCard
-      .locator("[lastUsed]")
-      .getAttribute("lastUsed");
+    
+    // Get title from h3 element (the actual rendered title)
+    const titleElement = segmentCard.locator("h3").first();
+    const title = await titleElement.textContent();
+    
+    // Get channel from badge element
+    const channelElement = segmentCard.locator("app-badge").first();
+    const channel = await channelElement.textContent();
+    
+    // Get users count from the text content
+    const usersText = await segmentCard.textContent();
+    const usersMatch = usersText?.match(/Usuarios:\s*(\d+)/);
+    const users = usersMatch ? usersMatch[1] : null;
+    
+    // Get last used date from the text content
+    const lastUsedMatch = usersText?.match(/Última actualización:\s*([^\n]+)/);
+    const lastUsed = lastUsedMatch ? lastUsedMatch[1].trim() : null;
+    
     return { title, channel, users, lastUsed };
   }
   async verifySegmentActionButtons(index: number = 0): Promise<void> {
@@ -201,6 +232,9 @@ export class SegmentsPage extends BasePage {
     }
   }
   async waitForSegmentsLoad(): Promise<void> {
+    // Wait for the segments list component to be present
+    await this.page.waitForSelector("app-segments-list", { timeout: TEST_CONFIG.TIMEOUTS.LONG });
+    
     await this.page.waitForFunction(
       () => {
         const loadingText = Array.from(document.querySelectorAll("p")).find(
@@ -302,18 +336,35 @@ export class SegmentsPage extends BasePage {
     channel?: string;
     criteria?: string;
   }): Promise<void> {
-    const nameSelector = this.getFormFieldSelector("name", "input");
-    const nameInput = this.page.locator(nameSelector).first();
-    
-    if (await nameInput.count() > 0) {
+    // Wait for form to be fully loaded
+    await this.page.waitForLoadState('networkidle');
+    await this.page.waitForTimeout(1000);
+
+    // Try multiple selectors for name field
+    const nameSelectors = [
+      'input[name="name"]',
+      'input[formControlName="name"]',
+      'input[placeholder*="nombre"]',
+      'input[placeholder*="Nombre"]',
+      'input[type="text"]'
+    ];
+
+    let nameFieldFilled = false;
+    for (const selector of nameSelectors) {
+      const nameInput = this.page.locator(selector).first();
+      if (await nameInput.count() > 0 && await nameInput.isVisible()) {
+        try {
       await nameInput.fill(segmentData.name);
-    } else {
-      const genericInput = this.page.locator('input[type="text"]').first();
-      if (await genericInput.count() > 0) {
-        await genericInput.fill(segmentData.name);
-      } else {
-        throw new Error("Could not find name input field");
+          nameFieldFilled = true;
+          break;
+        } catch (error) {
+          continue;
+        }
       }
+    }
+
+    if (!nameFieldFilled) {
+      throw new Error("Could not find or fill name input field");
     }
     if (segmentData.description) {
       const descriptionSelector = this.getFormFieldSelector("description", "textarea");
@@ -389,13 +440,38 @@ export class SegmentsPage extends BasePage {
     }
   }
   async clickSaveButton(): Promise<void> {
-    const form = this.page.locator('app-segment-form');
-    const saveButton = form.locator('app-button-create[color="black"] button[type="button"]:has-text("Crear")');
-    await this.waitForElement(saveButton);
+    // Wait for form to be fully loaded
+    await this.page.waitForLoadState('networkidle');
+    await this.page.waitForTimeout(1000);
+
+    // Try multiple selectors for save button
+    const saveButtonSelectors = [
+      'app-segment-form app-button-create[color="black"] button[type="button"]:has-text("Crear")',
+      'app-segment-form button:has-text("Crear")',
+      'button:has-text("Crear")',
+      'button[type="submit"]',
+      'app-button-create button'
+    ];
+
+    let saveButton = null;
+    for (const selector of saveButtonSelectors) {
+      const element = this.page.locator(selector).first();
+      if (await element.count() > 0 && await element.isVisible()) {
+        saveButton = element;
+        break;
+      }
+    }
+
+    if (!saveButton) {
+      throw new Error('Save button not found');
+    }
+
     const isDisabled = await saveButton.getAttribute('disabled');
     if (isDisabled) {
       throw new Error('Save button is disabled');
     }
+
+    // Clear any backdrop overlays
     const backdrops = this.page.locator('.cdk-overlay-backdrop');
     const backdropCount = await backdrops.count();
     for (let i = 0; i < backdropCount; i++) {
@@ -413,9 +489,17 @@ export class SegmentsPage extends BasePage {
         await this.page.waitForTimeout(200);
       }
     }
+
     try {
-      await saveButton.click({ force: true });
+      await saveButton.click({ force: true, timeout: 5000 });
     } catch (error) {
+      // Try alternative click methods
+      try {
+        await saveButton.click({ timeout: 5000 });
+      } catch (error2) {
+        await saveButton.hover();
+        await saveButton.click({ timeout: 5000 });
+      }
     }
     await this.page.waitForTimeout(1000);
   }
@@ -423,22 +507,46 @@ export class SegmentsPage extends BasePage {
     if (this.page.isClosed()) {
       throw new Error('Page has been closed, cannot click cancel button');
     }
-    const form = this.page.locator('app-segment-form');
-    const cancelButton = form.locator('app-button-create[color="gray"][text="Cancelar"] button[type="button"]:has-text("Cancelar")');
-    try {
-      await this.waitForElement(cancelButton);
-    } catch (error) {
+    
+    // Try multiple selectors for the cancel button
+    const cancelSelectors = [
+      'app-segment-form app-button-create[color="gray"] button:has-text("Cancelar")',
+      'app-segment-form button:has-text("Cancelar")',
+      '.custom-modal button:has-text("Cancelar")',
+      'button:has-text("Cancelar")'
+    ];
+    
+    let cancelButton = null;
+    for (const selector of cancelSelectors) {
+      const element = this.page.locator(selector).first();
+      if (await element.count() > 0) {
+        cancelButton = element;
+        break;
+      }
+    }
+    
+    if (!cancelButton) {
+      // If no cancel button found, try pressing Escape to close the dialog
+      await this.page.keyboard.press('Escape');
+      await this.page.waitForTimeout(1000);
       return;
     }
+    
+    try {
+      await this.waitForElement(cancelButton, 5000);
+    } catch (error) {
+      // Try pressing Escape as fallback
+      await this.page.keyboard.press('Escape');
+      await this.page.waitForTimeout(1000);
+      return;
+    }
+    
     const isDisabled = await cancelButton.getAttribute('disabled');
     if (isDisabled) {
       throw new Error('Cancel button is disabled');
     }
-    try {
-      await this.page.keyboard.press('Escape');
-      await this.page.waitForTimeout(500);
-    } catch (error) {
-    }
+    
+    // Close any backdrop overlays first
     const backdrops = this.page.locator('.cdk-overlay-backdrop');
     const backdropCount = await backdrops.count();
     for (let i = 0; i < backdropCount; i++) {
@@ -447,35 +555,19 @@ export class SegmentsPage extends BasePage {
         try {
           await backdrop.click({ force: true });
         } catch (error) {
-          try {
-            await backdrop.dispatchEvent('click');
-          } catch (error2) {
-            await backdrop.evaluate((el: HTMLElement) => el.click());
-          }
+          // Ignore backdrop click errors
         }
         await this.page.waitForTimeout(200);
       }
     }
+    
     try {
       await cancelButton.click({ force: true });
     } catch (error) {
-      try {
-        await cancelButton.dispatchEvent('click');
-      } catch (error2) {
-        try {
-          const box = await cancelButton.boundingBox();
-          if (box) {
-            await this.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-          } else {
-            throw new Error('Could not get button coordinates');
-          }
-        } catch (error3) {
-          if (!this.page.isClosed()) {
-            await cancelButton.evaluate((el: HTMLElement) => el.click());
-          }
-        }
-      }
+      // Fallback to Escape key
+      await this.page.keyboard.press('Escape');
     }
+    
     if (!this.page.isClosed()) {
       await this.page.waitForLoadState("networkidle");
     }
@@ -608,10 +700,9 @@ export class SegmentsPage extends BasePage {
     const count = await segmentCards.count();
     for (let i = 0; i < count; i++) {
       const card = segmentCards.nth(i);
-      const title = await card
-        .locator("[title], h3, .segment-name")
-        .first()
-        .textContent();
+      // Look for the title in the h3 element (which is the actual rendered title)
+      const titleElement = card.locator("h3").first();
+      const title = await titleElement.textContent();
       if (title?.includes(segmentName)) {
         return i;
       }
@@ -632,28 +723,73 @@ export class SegmentsPage extends BasePage {
   }
 
   private async testUsuarioField(fieldName: string): Promise<void> {
-    const usuarioTab = this.page.locator('mat-tab:has-text("Usuario"), [role="tab"]:has-text("Usuario")');
-    if (await usuarioTab.count() > 0) {
-      await usuarioTab.click();
-      await this.page.waitForTimeout(500);
-    }
+    // Wait for the form to be fully loaded
+    await this.page.waitForLoadState('networkidle');
+    await this.page.waitForTimeout(2000);
 
-    const selectors = this.getUsuarioFieldSelector(fieldName);
-    for (const selector of selectors) {
-      const element = this.page.locator(selector).first();
-      if (await element.count() > 0) {
+    // Try to find and click the Usuario tab
+    const usuarioTabSelectors = [
+      'app-segment-criteria mat-tab-group mat-tab[role="tab"]:has-text("Usuario")',
+      'mat-tab:has-text("Usuario")',
+      'mat-tab[aria-label*="Usuario"]',
+      '[role="tab"]:has-text("Usuario")'
+    ];
+
+    let tabClicked = false;
+    for (const selector of usuarioTabSelectors) {
+      const tab = this.page.locator(selector).first();
+      if (await tab.count() > 0 && await tab.isVisible()) {
         try {
-          await element.click();
-          await this.page.waitForTimeout(500);
-          const options = this.page.locator('mat-option');
-          if (await options.count() > 0) {
-            await options.first().click();
-            await this.page.waitForTimeout(500);
-          }
-          break;
+          await tab.click();
+          await this.page.waitForTimeout(1500);
+          tabClicked = true;
+                break;
         } catch (error) {
+          continue;
         }
       }
+    }
+    
+    if (!tabClicked) {
+      console.log('Usuario tab not found or not clickable, continuing with field search');
+    }
+
+    const selector = this.getUsuarioFieldSelector(fieldName);
+    const element = this.page.locator(selector).first();
+    
+    if (await element.count() > 0) {
+      try {
+        const isVisible = await element.isVisible();
+        if (isVisible) {
+          await element.click();
+          await this.page.waitForTimeout(500);
+          
+          // Wait for options to appear
+          await this.page.waitForSelector('mat-option', { timeout: 3000 }).catch(() => {});
+          
+          const options = this.page.locator('mat-option');
+          const optionCount = await options.count();
+          if (optionCount > 0) {
+            await options.first().click();
+            await this.page.waitForTimeout(500);
+          } else {
+            // If no options, try pressing Escape to close the dropdown
+            await this.page.keyboard.press('Escape');
+            throw new Error(`${fieldName} field has no options available`);
+          }
+        } else {
+          throw new Error(`${fieldName} field is not visible`);
+        }
+      } catch (error) {
+        // Try pressing Escape in case dropdown is open
+        await this.page.keyboard.press('Escape');
+        await this.page.waitForTimeout(200);
+        throw new Error(`Could not interact with ${fieldName} field: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    } else {
+      // Take a screenshot for debugging
+      await this.page.screenshot({ path: `debug-${fieldName.toLowerCase()}-field.png`, fullPage: true });
+      throw new Error(`Could not find ${fieldName} field in Usuario tab. Check debug-${fieldName.toLowerCase()}-field.png for details.`);
     }
   }
 
@@ -676,37 +812,40 @@ export class SegmentsPage extends BasePage {
   async validateCriteriaFields(): Promise<string[]> {
     const errors: string[] = [];
 
-    const usuarioTab = this.page.locator('mat-tab:has-text("Usuario"), [role="tab"]:has-text("Usuario")');
+    const usuarioTab = this.page.locator('app-segment-criteria mat-tab-group mat-tab[role="tab"]:has-text("Usuario")');
     if (await usuarioTab.count() > 0) {
       await usuarioTab.click();
-      await this.page.waitForTimeout(500);
+      await this.page.waitForTimeout(1000);
     }
 
     const criteriaFields = ['Género', 'Edad', 'Departamento', 'Localidad'];
 
     for (const fieldName of criteriaFields) {
-      const selectors = this.getUsuarioFieldSelector(fieldName);
-      let fieldFound = false;
+      const selector = this.getUsuarioFieldSelector(fieldName);
+      const element = this.page.locator(selector).first();
       
-      for (const selector of selectors) {
-        const element = this.page.locator(selector).first();
         if (await element.count() > 0) {
-          fieldFound = true;
           try {
-            await element.click();
-            await this.page.waitForTimeout(500);
-            const options = this.page.locator('mat-option');
-            if (await options.count() === 0) {
-              errors.push(`${fieldName} field has no options available`);
+            const isVisible = await element.isVisible();
+            if (isVisible) {
+                try {
+                  await element.click();
+                  await this.page.waitForTimeout(500);
+                  const options = this.page.locator('mat-option');
+                  if (await options.count() === 0) {
+                    errors.push(`${fieldName} field has no options available`);
+                  }
+                  await this.page.keyboard.press('Escape');
+                } catch (error) {
+                  errors.push(`${fieldName} field is not clickable or functional`);
             }
-            await this.page.keyboard.press('Escape');
-            break;
-          } catch (error) {
-            errors.push(`${fieldName} field is not clickable or functional`);
+          } else {
+            errors.push(`${fieldName} field is not visible`);
           }
+        } catch (error) {
+          errors.push(`${fieldName} field interaction failed: ${error instanceof Error ? error.message : String(error)}`);
         }
-      }
-      if (!fieldFound) {
+      } else {
         errors.push(`${fieldName} field not found`);
       }
     }

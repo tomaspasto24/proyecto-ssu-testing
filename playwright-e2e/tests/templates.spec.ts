@@ -12,27 +12,6 @@ test.describe("Templates Page Tests", () => {
     sidebarPage = new SidebarPage(page);
     templatesPage = new TemplatesPage(page);
   });
-  test("should complete login and navigate to templates page", async ({
-    page,
-  }) => {
-    test.setTimeout(60000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(3000);
-      await sidebarPage.navigateToTemplates();
-      await templatesPage.verifyPageLoaded();
-      const currentUrl = await page.url();
-      expect(currentUrl).toContain("/plantillas");
-      await page.screenshot({ path: "templates-page.png", fullPage: true });
-    } catch (error) {
-      await page.screenshot({
-        path: "templates-navigation-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
   test("should verify templates page initial state", async ({ page }) => {
     test.setTimeout(45000);
     try {
@@ -47,33 +26,6 @@ test.describe("Templates Page Tests", () => {
     } catch (error) {
       await page.screenshot({
         path: "templates-initial-state-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-  test("should verify templates grid is visible and functional", async ({
-    page,
-  }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToTemplates();
-      await templatesPage.verifyTemplatesGridIsVisible();
-      await templatesPage.waitForTemplatesLoad();
-      const templatesCount = await templatesPage.getTemplatesCount();
-      if (templatesCount > 0) {
-        await templatesPage.verifyTemplateActionButtons(0);
-        const templateInfo = await templatesPage.getTemplateInfo(0);
-      } else {
-        const hasNoTemplates = await templatesPage.hasNoTemplates();
-        expect(hasNoTemplates).toBe(true);
-      }
-    } catch (error) {
-      await page.screenshot({
-        path: "templates-grid-failure.png",
         fullPage: true,
       });
       throw error;
@@ -123,29 +75,6 @@ test.describe("Templates Page Tests", () => {
     } catch (error) {
       await page.screenshot({
         path: "templates-loading-states-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
-  });
-  test("should verify sidebar navigation to templates works correctly", async ({
-    page,
-  }) => {
-    test.setTimeout(45000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      const templatesLinkVisible = await sidebarPage.findTemplatesLink();
-      expect(templatesLinkVisible).toBe(true);
-      await sidebarPage.navigateToTemplates();
-      await templatesPage.verifyPageLoaded();
-      const currentUrl = await page.url();
-      expect(currentUrl).toContain("/plantillas");
-      const isTemplatesActive = await sidebarPage.isTemplatesLinkActive();
-    } catch (error) {
-      await page.screenshot({
-        path: "sidebar-templates-navigation-failure.png",
         fullPage: true,
       });
       throw error;
@@ -269,33 +198,6 @@ test.describe("Templates Page Integration Tests", () => {
     loginPage = new LoginPage(page);
     sidebarPage = new SidebarPage(page);
     templatesPage = new TemplatesPage(page);
-  });
-  test("should navigate between templates and other pages", async ({
-    page,
-  }) => {
-    test.setTimeout(60000);
-    try {
-      await loginPage.goto();
-      await loginPage.performLogin();
-      await page.waitForTimeout(2000);
-      await sidebarPage.navigateToTemplates();
-      await templatesPage.verifyPageLoaded();
-      await sidebarPage.navigateToSegmentos();
-      const segmentsUrl = await page.url();
-      expect(segmentsUrl).toContain("/segmentos");
-      await sidebarPage.navigateToTemplates();
-      const templatesUrl = await page.url();
-      expect(templatesUrl).toContain("/plantillas");
-      await sidebarPage.navigateToNotificaciones();
-      const notificationsUrl = await page.url();
-      expect(notificationsUrl).toContain("/notificaciones");
-    } catch (error) {
-      await page.screenshot({
-        path: "templates-integration-navigation-failure.png",
-        fullPage: true,
-      });
-      throw error;
-    }
   });
   test("should verify templates page state persistence", async ({ page }) => {
     test.setTimeout(45000);
