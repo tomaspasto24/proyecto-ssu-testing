@@ -1,0 +1,166 @@
+import { Page, Locator } from "@playwright/test";
+import { BasePage } from "./base.page";
+import { TEST_CONFIG } from "../config/test.config";
+export class TemplatesPage extends BasePage {
+  private readonly templatesGridSelector: Locator;
+  private readonly templateCardsSelector: Locator;
+  private readonly loadingMessageSelector: Locator;
+  private readonly noTemplatesMessageSelector: Locator;
+  private readonly errorMessageSelector: Locator;
+  private readonly viewButtonSelector: Locator;
+  private readonly editButtonSelector: Locator;
+  private readonly copyButtonSelector: Locator;
+  private readonly deleteButtonSelector: Locator;
+  constructor(page: Page) {
+    super(page);
+    this.templatesGridSelector = page.locator("div.grid").first();
+    this.templateCardsSelector = page.locator("app-card-template");
+    this.loadingMessageSelector = page.getByText("Cargando templates...");
+    this.noTemplatesMessageSelector = page.getByText(
+      "No hay templates disponibles"
+    );
+    this.errorMessageSelector = page.locator(".bg-red-100");
+    this.viewButtonSelector = page.locator(
+      'app-icon-button[icon="visibility"]'
+    );
+    this.editButtonSelector = page.locator('app-icon-button[icon="edit"]');
+    this.copyButtonSelector = page.locator(
+      'app-icon-button[icon="content_copy"]'
+    );
+    this.deleteButtonSelector = page.locator('app-icon-button[icon="delete"]');
+  }
+  async verifyPageLoaded(): Promise<void> {
+    await this.waitForElement(this.templatesGridSelector);
+  }
+  async goto(): Promise<void> {
+    await super.goto("/plantillas");
+    await this.verifyPageLoaded();
+  }
+  async verifyTemplatesGridIsVisible(): Promise<void> {
+    await this.waitForElement(this.templatesGridSelector);
+    const isVisible = await this.isElementVisible(this.templatesGridSelector);
+    if (!isVisible) {
+      throw new Error("Templates grid is not visible");
+    }
+  }
+  async getTemplatesCount(): Promise<number> {
+    return await this.templateCardsSelector.count();
+  }
+  async isLoading(): Promise<boolean> {
+    return await this.isElementVisible(this.loadingMessageSelector);
+  }
+  async hasNoTemplates(): Promise<boolean> {
+    return await this.isElementVisible(this.noTemplatesMessageSelector);
+  }
+  async hasError(): Promise<boolean> {
+    return await this.isElementVisible(this.errorMessageSelector);
+  }
+  async getErrorMessage(): Promise<string | null> {
+    if (await this.hasError()) {
+      return await this.errorMessageSelector.textContent();
+    }
+    return null;
+  }
+  async clickViewTemplate(index: number = 0): Promise<void> {
+    const viewButtons = this.page.locator('app-icon-button[icon="visibility"]');
+    await viewButtons.nth(index).click();
+    await this.page.waitForLoadState("networkidle");
+  }
+  async clickEditTemplate(index: number = 0): Promise<void> {
+    const editButtons = this.page.locator('app-icon-button[icon="edit"]');
+    await editButtons.nth(index).click();
+    await this.page.waitForLoadState("networkidle");
+  }
+  async clickCopyTemplate(index: number = 0): Promise<void> {
+    const copyButtons = this.page.locator(
+      'app-icon-button[icon="content_copy"]'
+    );
+    await copyButtons.nth(index).click();
+    await this.page.waitForLoadState("networkidle");
+  }
+  async clickDeleteTemplate(index: number = 0): Promise<void> {
+    const deleteButtons = this.page.locator('app-icon-button[icon="delete"]');
+    await deleteButtons.nth(index).click();
+    await this.page.waitForLoadState("networkidle");
+  }
+  async getTemplateInfo(index: number = 0): Promise<{
+    title: string | null;
+    channel: string | null;
+    users: string | null;
+    lastUsed: string | null;
+  }> {
+    const templateCard = this.templateCardsSelector.nth(index);
+    const title = await templateCard.locator("[title]").getAttribute("title");
+    const channel = await templateCard
+      .locator("[channel]")
+      .getAttribute("channel");
+    const users = await templateCard.locator("[users]").getAttribute("users");
+    const lastUsed = await templateCard
+      .locator("[lastUsed]")
+      .getAttribute("lastUsed");
+    return { title, channel, users, lastUsed };
+  }
+  async verifyTemplateActionButtons(index: number = 0): Promise<void> {
+    const templateCard = this.templateCardsSelector.nth(index);
+    const viewButton = templateCard.locator(
+      'app-icon-button[icon="visibility"]'
+    );
+    const editButton = templateCard.locator('app-icon-button[icon="edit"]');
+    const copyButton = templateCard.locator(
+      'app-icon-button[icon="content_copy"]'
+    );
+    const deleteButton = templateCard.locator('app-icon-button[icon="delete"]');
+    const viewVisible = await this.isElementVisible(viewButton);
+    const editVisible = await this.isElementVisible(editButton);
+    const copyVisible = await this.isElementVisible(copyButton);
+    const deleteVisible = await this.isElementVisible(deleteButton);
+    if (!viewVisible || !editVisible || !copyVisible || !deleteVisible) {
+      throw new Error("Not all action buttons are visible in template card");
+    }
+  }
+  async waitForTemplatesLoad(): Promise<void> {
+    await this.page.waitForFunction(
+      () => {
+        const loadingText = Array.from(document.querySelectorAll("p")).find(
+          (p) => p.textContent?.includes("Cargando templates...")
+        );
+        const templates = document.querySelectorAll("app-card-template");
+        return !loadingText || templates.length > 0;
+      },
+      { timeout: TEST_CONFIG.TIMEOUTS.LONG }
+    );
+    await this.page.waitForLoadState("networkidle");
+  }
+  async verifyInitialState(): Promise<void> {
+    await this.verifyPageLoaded();
+    await this.verifyTemplatesGridIsVisible();
+    if (await this.hasError()) {
+      const errorMsg = await this.getErrorMessage();
+      throw new Error(`Templates page has error: ${errorMsg}`);
+    }
+  }
+  async verifyPageAccessible(): Promise<void> {
+    try {
+      await this.verifyInitialState();
+    } catch (error) {
+      throw new Error(
+        "Templates page is not accessible - route might be commented out"
+      );
+    }
+  }
+  async getPageState(): Promise<{
+    isLoading: boolean;
+    hasTemplates: boolean;
+    hasError: boolean;
+    templatesCount: number;
+    errorMessage: string | null;
+  }> {
+    return {
+      isLoading: await this.isLoading(),
+      hasTemplates: (await this.getTemplatesCount()) > 0,
+      hasError: await this.hasError(),
+      templatesCount: await this.getTemplatesCount(),
+      errorMessage: await this.getErrorMessage(),
+    };
+  }
+}

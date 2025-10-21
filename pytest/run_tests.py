@@ -28,8 +28,8 @@ def run_command(command, description):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Ejecutar tests de la API SSU")
-    parser.add_argument("--markers", "-m", help="Ejecutar solo tests con marcadores específicos")
+    parser = argparse.ArgumentParser(description="Ejecutar tests de la API")
+    parser.add_argument("--markers", "-m", help="Ejecutar solo tests con marcadores especificos")
     parser.add_argument("--verbose", "-v", action="store_true", help="Modo verbose")
     parser.add_argument("--install", action="store_true", help="Instalar dependencias antes de ejecutar")
     parser.add_argument("--coverage", action="store_true", help="Generar reporte de cobertura")

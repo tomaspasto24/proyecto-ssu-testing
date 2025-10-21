@@ -42,8 +42,6 @@ export const options = {
 };
 
 export function setup() {
-    console.log(`Starting performance test against: ${BASE_URL}`);
-    console.log(`Virtual Users: ${VUS}, Duration: ${DURATION}`);
     return { baseUrl: BASE_URL };
 }
 
@@ -127,7 +125,7 @@ function testNotificationsEndpoints(baseUrl) {
         errorRate.add(0);
     }
     
-/latest
+
     response = http.get(`${baseUrl}/notifications/latest`);
     requestCount.add(1);
     responseTime.add(response.timings.duration);
@@ -196,8 +194,4 @@ function testUserLocationsEndpoints(baseUrl) {
 }
 
 export function teardown(data) {
-    console.log('Performance test completed');
-    console.log(`Total requests made: ${requestCount.values.count}`);
-    console.log(`Average response time: ${responseTime.values.avg}ms`);
-    console.log(`Error rate: ${errorRate.values.rate * 100}%`);
 }

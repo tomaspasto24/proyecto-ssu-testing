@@ -1,0 +1,27 @@
+{
+  "name": "ssu-playwright-e2e",
+  "version": "1.0.0",
+  "description": "E2E tests for SSU application using Playwright with Page Object Model",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "test:ui": "playwright test --ui",
+    "test:report": "playwright show-report",
+    "test:login": "playwright test simple-keycloak-login",
+    "test:login-headed": "playwright test simple-keycloak-login --headed",
+    "test:login-debug": "playwright test simple-keycloak-login --debug",
+    "test:diagnose": "playwright test diagnose-login-page --headed",
+    "test:debug-login": "playwright test debug-login --headed",
+    "test:dashboard": "playwright test dashboard-navigation",
+    "test:dashboard-headed": "playwright test dashboard-navigation --headed",
+    "install-browsers": "playwright install"
+  },
+  "keywords": ["playwright", "e2e", "testing", "angular"],
+  "author": "SSU Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.40.0"
+  }
+}

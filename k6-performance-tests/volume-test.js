@@ -27,9 +27,6 @@ export const options = {
 };
 
 export function setup() {
-    console.log(`Starting volume test against: ${BASE_URL}`);
-    console.log(`Volume test duration: ${VOLUME_DURATION}`);
-    console.log('This test will maintain steady load to test system stability over time');
     return { baseUrl: BASE_URL };
 }
 
@@ -259,13 +256,5 @@ function generateLargeMetadata(size) {
 }
 
 export function teardown(data) {
-    console.log('Volume test completed');
-    console.log(`Total requests made: ${requestCount.values.count}`);
-    console.log(`Total throughput: ${throughput.values.count} requests`);
-    console.log(`Average response time: ${responseTime.values.avg}ms`);
-    console.log(`Error rate: ${errorRate.values.rate * 100}%`);
-    console.log(`95th percentile response time: ${responseTime.values.p95}ms`);
-    console.log(`Total data volume processed: ${dataVolume.values.max} bytes`);
-    console.log(`Average data volume per request: ${dataVolume.values.avg} bytes`);
 }
 

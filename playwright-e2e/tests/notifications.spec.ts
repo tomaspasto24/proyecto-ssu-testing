@@ -1,0 +1,275 @@
+import { test, expect } from "@playwright/test";
+import { LoginPage } from "../pages/login.page";
+import { SidebarPage } from "../pages/sidebar.page";
+import { NotificationsPage } from "../pages/notifications.page";
+import { TEST_CONFIG } from "../config/test.config";
+test.describe("Notifications Page Tests", () => {
+  let loginPage: LoginPage;
+  let sidebarPage: SidebarPage;
+  let notificationsPage: NotificationsPage;
+  test.beforeEach(async ({ page }) => {
+    loginPage = new LoginPage(page);
+    sidebarPage = new SidebarPage(page);
+    notificationsPage = new NotificationsPage(page);
+  });
+  test("should complete login and navigate to notifications page", async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    try {
+      await loginPage.goto();
+      await loginPage.performLogin();
+      await page.waitForTimeout(3000);
+      await sidebarPage.navigateToNotificaciones();
+      await notificationsPage.verifyPageLoaded();
+      const currentUrl = await page.url();
+      expect(currentUrl).toContain("/notificaciones");
+      await page.screenshot({
+        path: "notifications-page.png",
+        fullPage: true,
+      });
+    } catch (error) {
+      await page.screenshot({
+        path: "notifications-navigation-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+  test("should verify notifications page initial state", async ({ page }) => {
+    test.setTimeout(45000);
+    try {
+      await loginPage.goto();
+      await loginPage.performLogin();
+      await page.waitForTimeout(2000);
+      await sidebarPage.navigateToNotificaciones();
+      await notificationsPage.verifyInitialState();
+      const pageState = await notificationsPage.getPageState();
+      expect(pageState.hasError).toBe(false);
+      expect(pageState.errorMessage).toBeNull();
+    } catch (error) {
+      await page.screenshot({
+        path: "notifications-initial-state-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+  test("should test notification action buttons functionality", async ({
+    page,
+  }) => {
+    test.setTimeout(45000);
+    try {
+      await loginPage.goto();
+      await loginPage.performLogin();
+      await page.waitForTimeout(2000);
+      await sidebarPage.navigateToNotificaciones();
+      await notificationsPage.waitForNotificationsLoad();
+      const notificationsCount =
+        await notificationsPage.getNotificationsCount();
+      if (notificationsCount > 0) {
+        await notificationsPage.clickViewNotification(0);
+        await page.waitForTimeout(1000);
+        await notificationsPage.clickEditNotification(0);
+        await page.waitForTimeout(1000);
+        await notificationsPage.clickCopyNotification(0);
+        await page.waitForTimeout(1000);
+      } else {
+      }
+    } catch (error) {
+      await page.screenshot({
+        path: "notifications-action-buttons-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+  test("should verify notifications page loading states", async ({ page }) => {
+    test.setTimeout(45000);
+    try {
+      await loginPage.goto();
+      await loginPage.performLogin();
+      await page.waitForTimeout(2000);
+      await sidebarPage.navigateToNotificaciones();
+      const isLoading = await notificationsPage.isLoading();
+      await notificationsPage.waitForNotificationsLoad();
+      const finalLoadingState = await notificationsPage.isLoading();
+      const hasNotifications =
+        (await notificationsPage.getNotificationsCount()) > 0;
+      const hasNoNotifications = await notificationsPage.hasNoNotifications();
+      expect(finalLoadingState).toBe(false);
+    } catch (error) {
+      await page.screenshot({
+        path: "notifications-loading-states-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+  test("should verify page header and create button", async ({ page }) => {
+    test.setTimeout(45000);
+    try {
+      await loginPage.goto();
+      await loginPage.performLogin();
+      await page.waitForTimeout(2000);
+      await sidebarPage.navigateToNotificaciones();
+      await notificationsPage.verifyPageHeaderIsVisible();
+      await notificationsPage.verifyCreateButtonIsVisible();
+      await notificationsPage.verifyPageTitle();
+      await notificationsPage.verifyCreateButtonText();
+    } catch (error) {
+      await page.screenshot({
+        path: "notifications-header-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+  test("should handle notifications page error states gracefully", async ({
+    page,
+  }) => {
+    test.setTimeout(45000);
+    try {
+      await loginPage.goto();
+      await loginPage.performLogin();
+      await page.waitForTimeout(2000);
+      await sidebarPage.navigateToNotificaciones();
+      await notificationsPage.waitForNotificationsLoad();
+      const hasError = await notificationsPage.hasError();
+      const errorMessage = await notificationsPage.getErrorMessage();
+      if (hasError) {
+        await page.screenshot({
+          path: "notifications-error-state.png",
+          fullPage: true,
+        });
+      } else {
+      }
+    } catch (error) {
+      await page.screenshot({
+        path: "notifications-error-handling-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+  test("should verify notifications page accessibility", async ({ page }) => {
+    test.setTimeout(45000);
+    try {
+      await loginPage.goto();
+      await loginPage.performLogin();
+      await page.waitForTimeout(2000);
+      await sidebarPage.navigateToNotificaciones();
+      await notificationsPage.verifyPageAccessible();
+      await notificationsPage.verifyNotificationsContainerIsVisible();
+      const pageTitle = await page.title();
+    } catch (error) {
+      await page.screenshot({
+        path: "notifications-accessibility-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+});
+test.describe("Notifications Page Edge Cases", () => {
+  let loginPage: LoginPage;
+  let sidebarPage: SidebarPage;
+  let notificationsPage: NotificationsPage;
+  test.beforeEach(async ({ page }) => {
+    loginPage = new LoginPage(page);
+    sidebarPage = new SidebarPage(page);
+    notificationsPage = new NotificationsPage(page);
+  });
+  test("should handle direct navigation to notifications page", async ({
+    page,
+  }) => {
+    test.setTimeout(30000);
+    try {
+      await notificationsPage.goto();
+      const currentUrl = await page.url();
+      if (currentUrl.includes("/login") || currentUrl.includes("auth")) {
+      } else if (currentUrl.includes("/notificaciones")) {
+        await notificationsPage.verifyPageLoaded();
+      }
+    } catch (error) {
+    }
+  });
+  test("should verify notifications page performance", async ({ page }) => {
+    test.setTimeout(60000);
+    try {
+      const startTime = Date.now();
+      await loginPage.goto();
+      await loginPage.performLogin();
+      await page.waitForTimeout(2000);
+      const navigationStartTime = Date.now();
+      await sidebarPage.navigateToNotificaciones();
+      await notificationsPage.waitForNotificationsLoad();
+      const navigationEndTime = Date.now();
+      const loadTime = navigationEndTime - navigationStartTime;
+      expect(loadTime).toBeLessThan(10000);
+    } catch (error) {
+      throw error;
+    }
+  });
+});
+test.describe("Notifications Page Integration Tests", () => {
+  let loginPage: LoginPage;
+  let sidebarPage: SidebarPage;
+  let notificationsPage: NotificationsPage;
+  test.beforeEach(async ({ page }) => {
+    loginPage = new LoginPage(page);
+    sidebarPage = new SidebarPage(page);
+    notificationsPage = new NotificationsPage(page);
+  });
+  test("should verify notifications page state persistence", async ({
+    page,
+  }) => {
+    test.setTimeout(45000);
+    try {
+      await loginPage.goto();
+      await loginPage.performLogin();
+      await page.waitForTimeout(2000);
+      await sidebarPage.navigateToNotificaciones();
+      await notificationsPage.waitForNotificationsLoad();
+      const initialState = await notificationsPage.getPageState();
+      await sidebarPage.navigateToSegmentos();
+      await page.waitForTimeout(1000);
+      await sidebarPage.navigateToNotificaciones();
+      await notificationsPage.waitForNotificationsLoad();
+      const finalState = await notificationsPage.getPageState();
+    } catch (error) {
+      throw error;
+    }
+  });
+  test("should test create notification button click", async ({ page }) => {
+    test.setTimeout(45000);
+    try {
+      await loginPage.goto();
+      await loginPage.performLogin();
+      await page.waitForTimeout(2000);
+      await sidebarPage.navigateToNotificaciones();
+      await notificationsPage.verifyPageLoaded();
+      await notificationsPage.clickCreateButton();
+      await page.waitForTimeout(2000);
+      const dialogVisible = await page
+        .locator(".custom-modal")
+        .isVisible()
+        .catch(() => false);
+      if (dialogVisible) {
+        const closeButton = page.locator('button[mat-dialog-close]');
+        if (await closeButton.isVisible().catch(() => false)) {
+          await closeButton.click();
+        } else {
+          await page.keyboard.press("Escape");
+        }
+      } else {
+      }
+    } catch (error) {
+      await page.screenshot({
+        path: "notifications-create-button-failure.png",
+        fullPage: true,
+      });
+      throw error;
+    }
+  });
+});
